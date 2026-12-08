@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>EIGO SPRINT｜えいごスプリント</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; background:#eaf6ff; color:#23405c; overscroll-behavior:none; }
+  #app { max-width:560px; margin:0 auto; padding:14px 14px 40px; }
+  h1.logo { text-align:center; font-size:34px; margin:10px 0 2px; color:#1b7fd4; letter-spacing:1px;
+    text-shadow:2px 2px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; }
+  .sub { text-align:center; font-size:13px; color:#5b7b99; font-weight:bold; margin-bottom:14px; }
+  .panel { background:#fff; border:3px solid #1b7fd4; border-radius:18px; padding:16px; margin-bottom:14px; box-shadow:0 5px 0 rgba(27,127,212,.22); }
+  .panel h2 { font-size:17px; margin:0 0 10px; color:#1b7fd4; }
+  .panel p { font-size:13.5px; line-height:1.7; margin:6px 0; }
+  input[type=text] { width:100%; font-size:17px; padding:11px 12px; border:2.5px solid #9fc9ec; border-radius:12px; font-family:inherit; font-weight:bold; color:#23405c; background:#f7fcff; }
+  .btn { display:block; width:100%; border:none; border-radius:14px; padding:14px 10px; font-size:17px; font-weight:bold; font-family:inherit; color:#fff; cursor:pointer; margin-top:10px;
+    background:linear-gradient(#3fa7f5,#1b7fd4); box-shadow:0 5px 0 #1463a8; }
+  .btn:active { transform:translateY(3px); box-shadow:0 2px 0 #1463a8; }
+  .btn.green { background:linear-gradient(#5cc46a,#34a047); box-shadow:0 5px 0 #278038; }
+  .btn.green:active { box-shadow:0 2px 0 #278038; }
+  .btn.orange { background:linear-gradient(#ffb03a,#f08300); box-shadow:0 5px 0 #c46a00; }
+  .btn.orange:active { box-shadow:0 2px 0 #c46a00; }
+  .btn.gray { background:linear-gradient(#b9c7d4,#93a7ba); box-shadow:0 5px 0 #71879c; }
+  .btn:disabled { opacity:.45; }
+  .rowBtns { display:flex; gap:8px; }
+  .rowBtns .btn { margin-top:10px; }
+  .small { font-size:12px; color:#7d99b5; }
+  .center { text-align:center; }
+  .codeInput { text-transform:uppercase; text-align:center; letter-spacing:4px; }
+  .plist { list-style:none; margin:8px 0; padding:0; }
+  .plist li { background:#f0f8ff; border:2px solid #cfe8fb; border-radius:10px; padding:8px 12px; margin-bottom:6px; font-weight:bold; font-size:15px; }
+  .tag { display:inline-block; background:#1b7fd4; color:#fff; font-size:11px; border-radius:999px; padding:1px 8px; margin-left:6px; vertical-align:2px; }
+  .tag.full { background:#e05252; }
+  .tag.open { background:#34a047; }
+  #timer { text-align:center; font-size:44px; font-weight:bold; color:#1b7fd4; font-variant-numeric:tabular-nums; margin:2px 0; }
+  #timer.penaltyFlash { color:#e05252; }
+  #qProgress { text-align:center; font-size:14px; font-weight:bold; color:#5b7b99; }
+  #qImgWrap { position:relative; text-align:center; margin:10px 0 4px; }
+  #qImg { width:230px; height:230px; object-fit:contain; background:#fff; border-radius:16px; }
+  #qImgWrap.shake { animation:shake .3s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-9px)} 75%{transform:translateX(9px)} }
+  #floater { position:absolute; left:50%; top:8px; transform:translateX(-50%); font-size:26px; font-weight:bold; color:#e05252; opacity:0; pointer-events:none; }
+  #floater.show { animation:floatUp .7s ease-out; }
+  @keyframes floatUp { 0%{opacity:1; transform:translate(-50%,6px)} 100%{opacity:0; transform:translate(-50%,-26px)} }
+  .choice { display:block; width:100%; border:3px solid #9fc9ec; background:#f7fcff; border-radius:14px; padding:13px; font-size:21px; font-weight:bold; font-family:inherit; color:#23405c; cursor:pointer; margin-top:9px; }
+  .choice:active { background:#e2f2ff; }
+  .choice.wrong { background:#ffe3e3; border-color:#e05252; color:#b03030; opacity:.55; }
+  .choice.right { background:#dcf5e1; border-color:#34a047; color:#22703a; }
+  .progRow { margin-top:8px; }
+  .progRow .nm { font-size:12.5px; font-weight:bold; color:#5b7b99; }
+  .progBar { height:12px; background:#e3eef7; border-radius:999px; overflow:hidden; }
+  .progBar > div { height:100%; background:linear-gradient(90deg,#3fa7f5,#1b7fd4); border-radius:999px; transition:width .25s; }
+  .progBar > div.me { background:linear-gradient(90deg,#ffb03a,#f08300); }
+  #countOverlay { position:fixed; inset:0; background:rgba(20,50,80,.55); display:none; align-items:center; justify-content:center; z-index:60; }
+  #countNum { font-size:110px; font-weight:bold; color:#fff; text-shadow:0 4px 0 rgba(0,0,0,.25); }
+  #soundBtn { position:fixed; right:12px; top:10px; z-index:50; width:46px; height:46px; border-radius:50%; border:2.5px solid #1b7fd4; background:#fff; font-size:21px; cursor:pointer; }
+  .rank { font-size:16px; font-weight:bold; margin:5px 0; }
+  .hidden { display:none !important; }
+  #playedCount { text-align:center; font-size:12.5px; color:#7d99b5; margin-top:4px; }
+</style>
+</head>
+<body>
+<button id="soundBtn" title="サウンド ON/OFF">🔊</button>
+<div id="app">
+  <h1 class="logo">EIGO SPRINT</h1>
+  <div class="sub">えいごスプリント｜イラストを見て、正しい英語をタップ！タイムを競おう</div>
+
+  <div id="homePanel">
+    <div class="panel">
+      <h2>あなたの名前</h2>
+      <input type="text" id="nameInput" maxlength="12" placeholder="なまえ">
+    </div>
+
+    <div class="panel">
+      <h2>🏃 ひとりでタイムアタック</h2>
+      <p>今日の問題は <b>10問</b>。スタートと同時にストップウォッチが動き、イラストが出ます。3つの英語から正解をタップ。間違えると <b>+0.5秒</b> のペナルティ！</p>
+      <p class="small" id="bestLine"></p>
+      <button class="btn green" id="soloBtn">▶ スタート</button>
+    </div>
+
+    <div class="panel">
+      <h2>⚔️ オンライン対戦（2〜4人）</h2>
+      <p>同じ問題で友だちとタイム勝負。部屋を作ってコードを伝えるか、コードで部屋に入ってください。</p>
+      <button class="btn" id="createRoomBtn">部屋を作る</button>
+      <div class="rowBtns">
+        <input type="text" id="joinCode" class="codeInput" maxlength="4" placeholder="CODE" style="flex:1;">
+        <button class="btn orange" id="joinRoomBtn" style="flex:1;">部屋に入る</button>
+      </div>
+      <p class="small" id="roomMsg"></p>
+    </div>
+
+    <div class="panel">
+      <h2>🏆 トーナメント（2時間に1回）</h2>
+      <p id="tourneyInfo">読み込み中…</p>
+      <button class="btn orange" id="tourneyBtn">エントリーする</button>
+      <p class="small">8人集まった時点で締め切り。8人集まらなければ不成立で、その日のエントリー権は戻ります。成立したトーナメントは1アカウント1日1回まで。</p>
+      <div id="tourneyResult"></div>
+    </div>
+
+    <div class="panel">
+      <h2>📖 ルール</h2>
+      <p>・問題は毎日新しい10問（みんな同じ問題です）<br>・間違えると+0.5秒、その問題のまま再挑戦<br>・正解すると英語の音声も流れます<br>・対戦とトーナメントは同じ問題・同じ並びで公平に勝負</p>
+    </div>
+    <div id="playedCount"></div>
+  </div>
+
+  <div id="lobbyPanel" class="panel hidden">
+    <h2>部屋コード：<span id="lobbyCode"></span></h2>
+    <p class="small">このコードを友だちに伝えてください。全員そろったらホストがスタート！</p>
+    <ul class="plist" id="lobbyPlayers"></ul>
+    <button class="btn green" id="vsStartBtn">▶ レーススタート（ホスト）</button>
+    <button class="btn gray" id="leaveRoomBtn">部屋を出る</button>
+  </div>
+
+  <div id="racePanel" class="panel hidden">
+    <div id="qProgress">Q1 / 10</div>
+    <div id="timer">0.00</div>
+    <div id="qImgWrap"><img id="qImg" alt="question"><div id="floater">+0.5s</div></div>
+    <div id="choices"></div>
+    <div id="raceOthers"></div>
+    <button class="btn gray" id="quitRaceBtn">やめる</button>
+  </div>
+
+  <div id="resultPanel" class="panel hidden">
+    <h2 class="center">🏁 ゴール！</h2>
+    <p class="center" style="font-size:34px;font-weight:bold;color:#1b7fd4;" id="resultTime">0.00秒</p>
+    <p class="center" id="resultDetail"></p>
+    <div id="resultRanking"></div>
+    <button class="btn green" id="againBtn">もう一度（ひとり）</button>
+    <button class="btn" id="homeBtn">トップへ</button>
+  </div>
+</div>
+<div id="countOverlay"><div id="countNum">3</div></div>
+
+<script>
+const SUPABASE_URL = 'https://dyclzavipuynrpaqaxje.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR5Y2x6YXZpcHV5bnJwYXFheGplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzODk2NzIsImV4cCI6MjExMTk2NTY3Mn0.GwrsPCGrNlZVSmiT2WVqwu2qpRjnQ5J7ogKU0xf4stQ';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const WORDS = [
+  ['apple','りんご'],['banana','バナナ'],['cup','コップ'],['chair','いす'],['table','テーブル'],
+  ['book','本'],['pencil','えんぴつ'],['clock','とけい'],['key','かぎ'],['umbrella','かさ'],
+  ['glasses','めがね'],['hat','ぼうし'],['shoes','くつ'],['bag','かばん'],['smartphone','スマホ'],
+  ['television','テレビ'],['bed','ベッド'],['door','ドア'],['window','まど'],['car','車'],
+  ['bicycle','自転車'],['dog','犬'],['cat','猫'],['bird','鳥'],['flower','花'],
+  ['bread','パン'],['milk','牛乳']
+];
+const $ = id => document.getElementById(id);
+let myId = localStorage.getItem('es_pid');
+if (!myId) { myId = 'p' + Math.random().toString(36).slice(2, 10); localStorage.setItem('es_pid', myId); }
+$('nameInput').value = localStorage.getItem('es_name') || '';
+function myName() { return ($('nameInput').value || '').trim() || 'ゲスト'; }
+$('nameInput').addEventListener('change', () => localStorage.setItem('es_name', myName()));
+
+/* ---------- seeded random / daily set ---------- */
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function mulberry32(a) { return function() { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function shuffled(arr, rnd) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function jstNow() { return new Date(Date.now() + 9 * 3600 * 1000); }
+function jstDateStr(d) { d = d || jstNow(); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); }
+function dailySet() { const rnd = mulberry32(hashStr('eigo-' + jstDateStr())); return shuffled(WORDS, rnd).slice(0, 10); }
+function buildQuestions(seedStr) {
+  const rnd = mulberry32(hashStr(seedStr));
+  const set = dailySet();
+  return set.map(w => {
+    const others = shuffled(set.filter(x => x !== w), rnd).slice(0, 2);
+    return { word: w, choices: shuffled([w, ...others], rnd) };
+  });
+}
+
+/* ---------- sound ---------- */
+let audioCtx = null, soundOn = localStorage.getItem('es_sound') !== '0';
+function updateSoundBtn() { $('soundBtn').textContent = soundOn ? '🔊' : '🔇'; }
+$('soundBtn').onclick = () => { soundOn = !soundOn; localStorage.setItem('es_sound', soundOn ? '1' : '0'); updateSoundBtn(); };
+updateSoundBtn();
+function ac() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); return audioCtx; }
+function tone(freq, dur, type, vol, delay) {
+  if (!soundOn) return;
+  try {
+    const c = ac(), t = c.currentTime + (delay || 0);
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol || 0.15, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+  } catch (e) {}
+}
+const sndCorrect = () => { tone(880, 0.1, 'sine', 0.16); tone(1318, 0.14, 'sine', 0.14, 0.07); };
+const sndWrong = () => tone(150, 0.18, 'sawtooth', 0.1);
+const sndCount = () => tone(660, 0.09, 'square', 0.08);
+const sndGo = () => { tone(990, 0.16, 'square', 0.1); tone(1480, 0.2, 'sine', 0.12, 0.05); };
+const sndGoal = () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.18, 'triangle', 0.15, i * 0.1));
+function speak(en) { if (!soundOn) return; try { const u = new SpeechSynthesisUtterance(en); u.lang = 'en-US'; u.rate = 0.92; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+
+/* ---------- play counter ---------- */
+(async () => {
+  try {
+    const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/app_hit', { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_app: 'eigo-sprint' }) });
+    const n = await r.json();
+    if (typeof n === 'number') $('playedCount').textContent = '🎮 みんなで ' + n + ' 回遊んだよ（のべ）';
+  } catch (e) {}
+})();
+</script>
+<script>
+/* ================= race engine ================= */
+let race = null; // {questions, idx, startAt, penaltyMs, timerId, mode, onProgress, onFinish, finished}
+function showPanel(id) {
+  ['homePanel', 'lobbyPanel', 'racePanel', 'resultPanel'].forEach(p => $(p).classList.toggle('hidden', p !== id));
+  if (!id) ['lobbyPanel', 'racePanel', 'resultPanel'].forEach(p => $(p).classList.add('hidden'));
+  if (id === 'homePanel') $('homePanel').classList.remove('hidden');
+}
+function fmt(ms) { return (ms / 1000).toFixed(2); }
+function startCountdown(done) {
+  const ov = $('countOverlay'), num = $('countNum');
+  ov.style.display = 'flex';
+  let n = 3; num.textContent = n; sndCount();
+  const iv = setInterval(() => {
+    n--;
+    if (n > 0) { num.textContent = n; sndCount(); }
+    else { num.textContent = 'GO!'; sndGo(); clearInterval(iv); setTimeout(() => { ov.style.display = 'none'; done(); }, 420); }
+  }, 700);
+}
+function startRun(opts) {
+  // opts: {mode:'solo'|'vs'|'tourney', seed, onProgress, onFinish}
+  showPanel('racePanel');
+  $('raceOthers').innerHTML = '';
+  const questions = buildQuestions(opts.seed);
+  race = { ...opts, questions, idx: 0, penaltyMs: 0, mistakes: 0, startAt: 0, finished: false };
+  startCountdown(() => {
+    race.startAt = performance.now();
+    race.timerId = setInterval(tickTimer, 47);
+    renderQuestion();
+  });
+  $('qProgress').textContent = 'Q1 / 10';
+  $('timer').textContent = '0.00';
+  $('qImg').src = 'img/' + questions[0].word[0] + '.png';
+}
+function tickTimer() {
+  if (!race || !race.startAt) return;
+  $('timer').textContent = fmt(performance.now() - race.startAt + race.penaltyMs);
+}
+function renderQuestion() {
+  const q = race.questions[race.idx];
+  $('qProgress').textContent = 'Q' + (race.idx + 1) + ' / 10';
+  $('qImg').src = 'img/' + q.word[0] + '.png';
+  const box = $('choices'); box.innerHTML = '';
+  q.choices.forEach(w => {
+    const b = document.createElement('button');
+    b.className = 'choice'; b.textContent = w[0];
+    b.onclick = () => answer(b, w);
+    box.appendChild(b);
+  });
+}
+function answer(btn, w) {
+  if (!race || race.finished || !race.startAt) return;
+  const q = race.questions[race.idx];
+  if (w === q.word) {
+    btn.classList.add('right');
+    sndCorrect(); speak(q.word[0]);
+    race.idx++;
+    if (race.onProgress) race.onProgress(race.idx);
+    if (race.idx >= race.questions.length) { finishRun(); return; }
+    setTimeout(renderQuestion, 240);
+  } else {
+    if (btn.classList.contains('wrong')) return;
+    btn.classList.add('wrong');
+    race.penaltyMs += 500; race.mistakes++;
+    sndWrong();
+    $('timer').classList.add('penaltyFlash');
+    setTimeout(() => $('timer').classList.remove('penaltyFlash'), 450);
+    const fl = $('floater'); fl.classList.remove('show'); void fl.offsetWidth; fl.classList.add('show');
+    const wrap = $('qImgWrap'); wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake');
+    tickTimer();
+  }
+}
+function finishRun() {
+  race.finished = true;
+  clearInterval(race.timerId);
+  const total = Math.round(performance.now() - race.startAt + race.penaltyMs);
+  sndGoal();
+  if (race.onFinish) race.onFinish(total);
+  if (race.mode === 'solo') {
+    const key = 'es_best_' + jstDateStr();
+    const prev = +(localStorage.getItem(key) || 0);
+    if (!prev || total < prev) localStorage.setItem(key, total);
+    showResult(total, 'ミス ' + race.mistakes + ' 回（ペナルティ +' + fmt(race.mistakes * 500) + '秒）' + (prev && total < prev ? '　🎉 今日のベスト更新！' : ''));
+    updateBestLine();
+  }
+}
+function showResult(total, detail, rankingHtml) {
+  showPanel('resultPanel');
+  $('resultTime').textContent = fmt(total) + ' 秒';
+  $('resultDetail').textContent = detail || '';
+  $('resultRanking').innerHTML = rankingHtml || '';
+}
+$('quitRaceBtn').onclick = () => {
+  if (race && race.timerId) clearInterval(race.timerId);
+  race = null;
+  if (vsRoom) { leaveRoom(); }
+  showPanel('homePanel');
+};
+$('againBtn').onclick = () => startRun({ mode: 'solo', seed: 'solo-' + jstDateStr() });
+$('homeBtn').onclick = () => { showPanel('homePanel'); refreshTourney(); };
+function updateBestLine() {
+  const b = +(localStorage.getItem('es_best_' + jstDateStr()) || 0);
+  $('bestLine').textContent = b ? '今日のあなたのベスト：' + fmt(b) + ' 秒' : '';
+}
+updateBestLine();
+$('soloBtn').onclick = () => { localStorage.setItem('es_name', myName()); startRun({ mode: 'solo', seed: 'solo-' + jstDateStr() }); };
+
+/* ================= versus rooms ================= */
+let vsRoom = null, vsChannel = null, vsPoll = null, vsState = null;
+async function saveVs(state) {
+  vsState = state;
+  await sb.from('eng_rooms').update({ state, updated_at: new Date().toISOString() }).eq('code', vsRoom);
+  renderVs();
+}
+function renderVs() {
+  if (!vsState) return;
+  if (vsState.phase === 'lobby') {
+    showPanel('lobbyPanel');
+    $('lobbyCode').textContent = vsRoom;
+    $('lobbyPlayers').innerHTML = vsState.players.map(p => '<li>' + escapeHtml(p.name) + (p.id === vsState.hostId ? '<span class="tag">ホスト</span>' : '') + '</li>').join('');
+    $('vsStartBtn').style.display = (vsState.hostId === myId && vsState.players.length >= 2) ? '' : 'none';
+  } else if (vsState.phase === 'racing') {
+    const others = vsState.players.filter(p => p.id !== myId);
+    $('raceOthers').innerHTML = others.map(p =>
+      '<div class="progRow"><div class="nm">' + escapeHtml(p.name) + (p.done ? ' 🏁 ' + fmt(p.timeMs) + '秒' : '　Q' + Math.min(p.prog + 1, 10) + ' / 10') + '</div><div class="progBar"><div style="width:' + (p.prog * 10) + '%"></div></div></div>').join('');
+    const allDone = vsState.players.every(p => p.done);
+    if (allDone && race && race.mode === 'vs' && race.finished) {
+      const sorted = [...vsState.players].sort((a, b) => a.timeMs - b.timeMs);
+      const rank = sorted.findIndex(p => p.id === myId) + 1;
+      const me = vsState.players.find(p => p.id === myId);
+      showResult(me.timeMs, vsState.players.length + '人中 ' + rank + ' 位！',
+        sorted.map((p, i) => '<p class="rank">' + (i + 1) + '位　' + escapeHtml(p.name) + '　' + fmt(p.timeMs) + '秒</p>').join(''));
+    }
+  }
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+async function joinVsChannel(code) {
+  if (vsChannel) { sb.removeChannel(vsChannel); vsChannel = null; }
+  if (vsPoll) clearInterval(vsPoll);
+  vsChannel = sb.channel('eng-room-' + code)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'eng_rooms', filter: 'code=eq.' + code }, async () => { await fetchVs(); })
+    .subscribe();
+  vsPoll = setInterval(fetchVs, 3000);
+}
+async function fetchVs() {
+  if (!vsRoom) return;
+  const { data } = await sb.from('eng_rooms').select('state').eq('code', vsRoom).single();
+  if (!data) return;
+  const prevPhase = vsState ? vsState.phase : null;
+  vsState = data.state;
+  if (vsState.phase === 'racing' && prevPhase === 'lobby' && (!race || race.mode !== 'vs')) {
+    startRun({ mode: 'vs', seed: 'vs-' + vsRoom + '-' + vsState.date,
+      onProgress: prog => updateMyVs({ prog }),
+      onFinish: total => updateMyVs({ prog: 10, done: true, timeMs: total }) });
+  }
+  renderVs();
+}
+async function updateMyVs(patch) {
+  if (!vsState) return;
+  const s = JSON.parse(JSON.stringify(vsState));
+  const me = s.players.find(p => p.id === myId);
+  if (!me) return;
+  Object.assign(me, patch);
+  await saveVs(s);
+}
+$('createRoomBtn').onclick = async () => {
+  localStorage.setItem('es_name', myName());
+  const code = Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+  const state = { v: 1, phase: 'lobby', hostId: myId, date: jstDateStr(), players: [{ id: myId, name: myName(), prog: 0, done: false, timeMs: null }] };
+  const { error } = await sb.from('eng_rooms').insert({ code, state });
+  if (error) { $('roomMsg').textContent = '部屋を作れませんでした。もう一度お試しください。'; return; }
+  vsRoom = code; vsState = state;
+  await joinVsChannel(code);
+  renderVs();
+};
+$('joinRoomBtn').onclick = async () => {
+  localStorage.setItem('es_name', myName());
+  const code = ($('joinCode').value || '').trim().toUpperCase();
+  if (code.length !== 4) { $('roomMsg').textContent = '4文字のコードを入れてください。'; return; }
+  const { data } = await sb.from('eng_rooms').select('state').eq('code', code).single();
+  if (!data) { $('roomMsg').textContent = 'その部屋は見つかりませんでした。'; return; }
+  const s = data.state;
+  if (s.phase !== 'lobby') { $('roomMsg').textContent = 'その部屋はもうレース中です。'; return; }
+  if (s.players.length >= 4) { $('roomMsg').textContent = 'その部屋は満員です。'; return; }
+  if (!s.players.some(p => p.id === myId)) { s.players.push({ id: myId, name: myName(), prog: 0, done: false, timeMs: null }); }
+  vsRoom = code;
+  await sb.from('eng_rooms').update({ state: s, updated_at: new Date().toISOString() }).eq('code', code);
+  vsState = s;
+  await joinVsChannel(code);
+  renderVs();
+};
+$('vsStartBtn').onclick = async () => {
+  if (!vsState) return;
+  const s = JSON.parse(JSON.stringify(vsState));
+  s.phase = 'racing';
+  await saveVs(s);
+  startRun({ mode: 'vs', seed: 'vs-' + vsRoom + '-' + s.date,
+    onProgress: prog => updateMyVs({ prog }),
+    onFinish: total => updateMyVs({ prog: 10, done: true, timeMs: total }) });
+};
+async function leaveRoom() {
+  if (vsPoll) clearInterval(vsPoll);
+  if (vsChannel) { sb.removeChannel(vsChannel); vsChannel = null; }
+  vsRoom = null; vsState = null;
+}
+$('leaveRoomBtn').onclick = async () => { await leaveRoom(); showPanel('homePanel'); };
+
+/* ================= tournament ================= */
+function nextSlotStart() {
+  const n = jstNow();
+  const base = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), Math.floor(n.getUTCHours() / 2) * 2, 0, 0));
+  if (base.getTime() <= n.getTime()) base.setUTCHours(base.getUTCHours() + 2);
+  return base; // JST wall-clock stored as UTC fields
+}
+function slotKeyOf(startDate) { return 'T' + jstDateStr(startDate) + '-' + String(startDate.getUTCHours()).padStart(2, '0'); }
+function slotLabel(startDate) { return (startDate.getUTCMonth() + 1) + '/' + startDate.getUTCDate() + ' ' + String(startDate.getUTCHours()).padStart(2, '0') + ':00'; }
+let tourneyRow = null, tourneySlot = null, tourneyPoll = null;
+function tourneyStatus(row, startDate) {
+  const now = Date.now();
+  const startMs = startDate.getTime() - 9 * 3600 * 1000;
+  const entries = row ? row.state.entries.length : 0;
+  if (now < startMs) return entries >= 8 ? 'full' : 'entry';
+  if (entries < 8) return 'void';
+  if (now < startMs + 15 * 60 * 1000) return 'racing';
+  return 'done';
+}
+async function fetchTourney() {
+  const start = nextSlotStart();
+  tourneySlot = { start, key: slotKeyOf(start) };
+  const { data } = await sb.from('eng_tourney').select('state').eq('slot', tourneySlot.key).maybeSingle();
+  tourneyRow = data ? data.state : null;
+  renderTourney();
+  // also check the currently racing slot (started within the last 15 min)
+  const n = jstNow();
+  const cur = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), Math.floor(n.getUTCHours() / 2) * 2, 0, 0));
+  const curKey = slotKeyOf(cur);
+  if (curKey !== tourneySlot.key) {
+    const { data: curData } = await sb.from('eng_tourney').select('state').eq('slot', curKey).maybeSingle();
+    if (curData && curData.state.entries.some(e => e.id === myId)) {
+      tourneySlot = { start: cur, key: curKey };
+      tourneyRow = curData.state;
+      renderTourney();
+    }
+  }
+}
+function myTourneyUsedToday() {
+  try { const t = JSON.parse(localStorage.getItem('es_tourney') || 'null'); return t && t.date === jstDateStr() && t.used; } catch (e) { return false; }
+}
+function renderTourney() {
+  const info = $('tourneyInfo'), btn = $('tourneyBtn'), res = $('tourneyResult');
+  if (!tourneySlot) { info.textContent = '読み込み中…'; return; }
+  const st = tourneyStatus(tourneyRow ? { state: tourneyRow } : null, tourneySlot.start);
+  const entries = tourneyRow ? tourneyRow.entries : [];
+  const mine = entries.some(e => e.id === myId);
+  const startMs = tourneySlot.start.getTime() - 9 * 3600 * 1000;
+  let html = '次回：<b>' + slotLabel(tourneySlot.start) + ' スタート</b>（あと ' + Math.max(0, Math.ceil((startMs - Date.now()) / 60000)) + ' 分）<br>エントリー：<b>' + entries.length + ' / 8人</b>';
+  if (entries.length) html += '<br>' + entries.map(e => escapeHtml(e.name)).join('、');
+  btn.disabled = false; btn.textContent = 'エントリーする'; btn.onclick = enterTourney;
+  if (st === 'full') { html += '<br><span class="tag full">満員・締め切り</span>'; btn.disabled = true; }
+  if (mine && st === 'entry') { html += '<br><span class="tag open">エントリー済み（予約中）</span>'; btn.disabled = true; btn.textContent = 'エントリー済み'; }
+  if (myTourneyUsedToday() && !mine) { btn.disabled = true; btn.textContent = '今日は参加済みです'; }
+  if (st === 'void') html += '<br>この回は人数が集まらず<b>不成立</b>でした。次の回にエントリーできます。';
+  if (st === 'racing' || st === 'done') {
+    const results = (tourneyRow && tourneyRow.results) || {};
+    const ranked = entries.map(e => ({ name: e.name, id: e.id, t: results[e.id] })).sort((a, b) => (a.t == null ? 1e18 : a.t) - (b.t == null ? 1e18 : b.t));
+    res.innerHTML = '<p><b>' + (st === 'racing' ? '🏁 レース開催中！（15分間）' : '🏆 結果') + '</b></p>' +
+      ranked.map((r, i) => '<p class="rank">' + (i + 1) + '位　' + escapeHtml(r.name) + (r.t != null ? '　' + fmt(r.t) + '秒' : '　―') + '</p>').join('');
+    if (mine && st === 'racing' && results[myId] == null) {
+      btn.disabled = false; btn.textContent = '🏁 レースに参加する';
+      btn.onclick = () => startRun({ mode: 'tourney', seed: 'tourney-' + tourneySlot.key,
+        onFinish: async total => {
+          const { data } = await sb.from('eng_tourney').select('state').eq('slot', tourneySlot.key).single();
+          const s = data.state; s.results = s.results || {}; s.results[myId] = total;
+          await sb.from('eng_tourney').update({ state: s, updated_at: new Date().toISOString() }).eq('slot', tourneySlot.key);
+          localStorage.setItem('es_tourney', JSON.stringify({ date: jstDateStr(), slot: tourneySlot.key, used: true }));
+          showResult(total, 'トーナメントのタイムを記録しました！', '');
+          fetchTourney();
+        } });
+    }
+    if (mine && st === 'done') localStorage.setItem('es_tourney', JSON.stringify({ date: jstDateStr(), slot: tourneySlot.key, used: true }));
+  } else res.innerHTML = '';
+  info.innerHTML = html;
+}
+async function enterTourney() {
+  localStorage.setItem('es_name', myName());
+  if (myTourneyUsedToday()) return;
+  const start = nextSlotStart(); const key = slotKeyOf(start);
+  const { data } = await sb.from('eng_tourney').select('state').eq('slot', key).maybeSingle();
+  let s = data ? data.state : { slot: key, entries: [], results: {} };
+  if (s.entries.some(e => e.id === myId)) { fetchTourney(); return; }
+  if (s.entries.length >= 8) { fetchTourney(); return; }
+  s.entries.push({ id: myId, name: myName() });
+  if (data) await sb.from('eng_tourney').update({ state: s, updated_at: new Date().toISOString() }).eq('slot', key);
+  else await sb.from('eng_tourney').insert({ slot: key, state: s });
+  localStorage.setItem('es_tourney', JSON.stringify({ date: jstDateStr(), slot: key, used: false }));
+  fetchTourney();
+}
+function refreshTourney() { fetchTourney(); }
+fetchTourney();
+tourneyPoll = setInterval(fetchTourney, 20000);
+</script>
+</body>
+</html>
