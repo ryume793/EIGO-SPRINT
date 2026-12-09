@@ -58,6 +58,12 @@
   #countNum { font-size:110px; font-weight:bold; color:#fff; text-shadow:0 4px 0 rgba(0,0,0,.25); }
   #soundBtn { position:fixed; right:12px; top:10px; z-index:50; width:46px; height:46px; border-radius:50%; border:2.5px solid #1b7fd4; background:#fff; font-size:21px; cursor:pointer; }
   .rank { font-size:16px; font-weight:bold; margin:5px 0; }
+  #lamps { text-align:center; margin:2px 0 4px; font-size:15px; }
+  .lamp { display:inline-block; width:15px; height:15px; border-radius:50%; background:#dbe7f3; border:2px solid #b9cfe4; margin:0 2px; vertical-align:middle; }
+  .lamp.on { background:#ffc93c; border-color:#e8a90c; box-shadow:0 0 7px #ffc93c; }
+  .lampRow { display:flex; align-items:center; gap:6px; margin:5px 0; }
+  .lampRow .nm { min-width:86px; font-size:13.5px; font-weight:bold; text-align:left; }
+  select.sel { font-size:16px; padding:9px; border-radius:10px; border:2px solid #b9cfe4; width:100%; margin:4px 0 8px; background:#fff; }
   .hidden { display:none !important; }
   #playedCount { text-align:center; font-size:12.5px; color:#7d99b5; margin-top:4px; }
 </style>
@@ -75,15 +81,55 @@
     </div>
 
     <div class="panel">
-      <h2>🏃 ひとりでタイムアタック</h2>
-      <p>今日の問題は <b>10問</b>。スタートと同時にストップウォッチが動き、イラストが出ます。3つの英語から正解をタップ。間違えると <b>+0.5秒</b> のペナルティ！</p>
+      <h2>① 🏆 トーナメント練習（今日の問題）</h2>
+      <p>今日のトーナメントと<b>同じ10問</b>で練習できます。問題は日替わり。スタートと同時にストップウォッチが動き、イラストが出ます。3つの英語から正解をタップ。間違えると <b>+0.5秒</b> のペナルティ！</p>
       <p class="small" id="bestLine"></p>
-      <button class="btn green" id="soloBtn">▶ スタート</button>
+      <button class="btn green" id="soloBtn">▶ 練習スタート</button>
     </div>
 
     <div class="panel">
-      <h2>⚔️ オンライン対戦（2〜4人）</h2>
-      <p>同じ問題で友だちとタイム勝負。部屋を作ってコードを伝えるか、コードで部屋に入ってください。</p>
+      <h2>② 📚 学習モード（ひとり）</h2>
+      <p>ジャンルと形式を選んで、自分のペースで練習できます。出題はランダムです。</p>
+      <label class="small">ジャンル</label>
+      <select class="sel" id="genreSel">
+        <option value="">🌈 すべて（フリー）</option>
+        <option value="life">🐾 生き物</option>
+        <option value="food">🍙 食べ物</option>
+        <option value="daily">🏠 日用品</option>
+        <option value="town">🚗 乗り物・まち</option>
+        <option value="clothes">👕 服・からだ</option>
+        <option value="play">⚽ スポーツ・あそび</option>
+        <option value="nature">🌿 しぜん・天気</option>
+        <option value="school">✏️ 学校・勉強</option>
+      </select>
+      <label class="small">形式</label>
+      <select class="sel" id="patternSel">
+        <option value="ta">⏱ タイムアタック（決めた問題数のタイムを測る）</option>
+        <option value="tl">⌛ 制限時間チャレンジ（時間内に何問解けるか）</option>
+      </select>
+      <div id="countWrap">
+        <label class="small">問題数</label>
+        <select class="sel" id="countSel">
+          <option value="10">10問</option>
+          <option value="20" selected>20問</option>
+          <option value="30">30問</option>
+          <option value="50">50問</option>
+        </select>
+      </div>
+      <div id="limitWrap" class="hidden">
+        <label class="small">制限時間</label>
+        <select class="sel" id="limitSel">
+          <option value="60">60秒</option>
+          <option value="120" selected>120秒</option>
+          <option value="180">180秒</option>
+        </select>
+      </div>
+      <button class="btn green" id="learnBtn">▶ 学習スタート</button>
+    </div>
+
+    <div class="panel">
+      <h2>③ ⚔️ オンライン対戦（2〜4人）</h2>
+      <p>友だちとタイム勝負。出題は<b>ランダム10問</b>（全員同じ問題）。答えるたびに上のランプが点くよ。部屋を作ってコードを伝えるか、コードで部屋に入ってください。</p>
       <button class="btn" id="createRoomBtn">部屋を作る</button>
       <div class="rowBtns">
         <input type="text" id="joinCode" class="codeInput" maxlength="4" placeholder="CODE" style="flex:1;">
@@ -93,7 +139,7 @@
     </div>
 
     <div class="panel">
-      <h2>🏆 トーナメント（2時間に1回）</h2>
+      <h2>④ 🏆 トーナメント（2時間に1回・日替わり問題）</h2>
       <p id="tourneyInfo">読み込み中…</p>
       <button class="btn orange" id="tourneyBtn">エントリーする</button>
       <p class="small">8人集まった時点で締め切り。8人集まらなければ不成立で、その日のエントリー権は戻ります。成立したトーナメントは1アカウント1日1回まで。</p>
@@ -102,7 +148,7 @@
 
     <div class="panel">
       <h2>📖 ルール</h2>
-      <p>・問題は毎日新しい10問（みんな同じ問題です）<br>・間違えると+0.5秒、その問題のまま再挑戦<br>・正解すると英語の音声も流れます<br>・対戦とトーナメントは同じ問題・同じ並びで公平に勝負</p>
+      <p>・トーナメントと練習の問題は毎日新しい10問（みんな同じ問題です）<br>・学習モードと対戦はランダム出題<br>・間違えると+0.5秒、その問題のまま再挑戦<br>・正解すると英語の音声も流れます<br>・対戦とトーナメントは全員同じ問題・同じ並びで公平に勝負</p>
     </div>
     <div id="playedCount"></div>
   </div>
@@ -116,6 +162,7 @@
   </div>
 
   <div id="racePanel" class="panel hidden">
+    <div id="lamps"></div>
     <div id="qProgress">Q1 / 10</div>
     <div id="timer">0.00</div>
     <div id="qImgWrap"><img id="qImg" alt="question"><div id="floater">+0.5s</div></div>
@@ -1120,6 +1167,18 @@ function buildQuestions(seedStr) {
     return { word: w, choices: shuffled([w, ...others], rnd) };
   });
 }
+const GENRE_OF = {"dog": "life", "cat": "life", "bird": "life", "elephant": "life", "lion": "life", "giraffe": "life", "monkey": "life", "panda": "life", "rabbit": "life", "bear": "life", "fox": "life", "zebra": "life", "fish": "life", "shark": "life", "whale": "life", "octopus": "life", "crab": "life", "shrimp": "life", "butterfly": "life", "bee": "life", "snail": "life", "starfish": "life", "horse": "life", "cow": "life", "pig": "life", "sheep": "life", "goat": "life", "chicken": "life", "duck": "life", "frog": "life", "turtle": "life", "ant": "life", "ladybug": "life", "dragonfly": "life", "cicada": "life", "grasshopper": "life", "spider": "life", "earthworm": "life", "caterpillar": "life", "stag beetle": "life", "seahorse": "life", "jellyfish": "life", "squid": "life", "dolphin": "life", "penguin": "life", "seal": "life", "walrus": "life", "seagull": "life", "pelican": "life", "owl": "life", "sparrow": "life", "crow": "life", "pigeon": "life", "swan": "life", "crane": "life", "woodpecker": "life", "hummingbird": "life", "ostrich": "life", "koi": "life", "mosquito": "life", "fly": "life", "moth": "life", "rhinoceros beetle": "life", "firefly": "life", "cricket": "life", "mantis": "life", "silkworm": "life", "centipede": "life", "kangaroo": "life", "koala": "life", "hippopotamus": "life", "rhinoceros": "life", "camel": "life", "deer": "life", "wolf": "life", "tiger": "life", "cheetah": "life", "flamingo": "life", "peacock": "life", "toucan": "life", "puffin": "life", "squirrel": "life", "hedgehog": "life", "beaver": "life", "otter": "life", "sea turtle": "life", "stingray": "life", "swordfish": "life", "angelfish": "life", "clownfish": "life", "pufferfish": "life", "reindeer": "life", "tadpole": "life", "apple": "food", "banana": "food", "bread": "food", "milk": "food", "orange": "food", "grapes": "food", "strawberry": "food", "watermelon": "food", "peach": "food", "lemon": "food", "melon": "food", "pineapple": "food", "kiwi": "food", "carrot": "food", "tomato": "food", "onion": "food", "potato": "food", "cabbage": "food", "cucumber": "food", "corn": "food", "pumpkin": "food", "mushroom": "food", "egg": "food", "cheese": "food", "cake": "food", "ice cream": "food", "cookie": "food", "candy": "food", "pizza": "food", "hamburger": "food", "sushi": "food", "juice": "food", "coffee": "food", "tea": "food", "soda": "food", "chocolate": "food", "donut": "food", "pudding": "food", "jelly": "food", "honey": "food", "eggplant": "food", "broccoli": "food", "lettuce": "food", "spinach": "food", "green pepper": "food", "radish": "food", "sweet potato": "food", "ginger": "food", "bamboo shoot": "food", "salt": "food", "sugar": "food", "soy sauce": "food", "vinegar": "food", "oil": "food", "pepper": "food", "ketchup": "food", "mayonnaise": "food", "butter": "food", "rice ball": "food", "ramen": "food", "curry": "food", "salad": "food", "soup": "food", "sandwich": "food", "popcorn": "food", "cotton candy": "food", "shaved ice": "food", "smoothie": "food", "lemonade": "food", "hot chocolate": "food", "parfait": "food", "tart": "food", "muffin": "food", "waffle": "food", "pancakes": "food", "cheesecake": "food", "garlic": "food", "chili pepper": "food", "bean sprouts": "food", "lotus root": "food", "okra": "food", "avocado": "food", "cherries": "food", "pear": "food", "fig": "food", "miso soup": "food", "natto": "food", "tofu": "food", "tempura": "food", "sashimi": "food", "takoyaki": "food", "taiyaki": "food", "dango": "food", "mochi": "food", "boiled egg": "food", "omelet": "food", "fried chicken": "food", "french fries": "food", "hot dog": "food", "taco": "food", "spring roll": "food", "gyoza": "food", "fried rice": "food", "gummies": "food", "lollipop": "food", "chocolate bar": "food", "crackers": "food", "potato chips": "food", "nuts": "food", "raisins": "food", "chewing gum": "food", "milkshake": "food", "iced tea": "food", "sparkling water": "food", "matcha": "food", "barley tea": "food", "sports drink": "food", "coffee beans": "food", "tea bag": "food", "yogurt drink": "food", "burdock": "food", "taro": "food", "edamame": "food", "green beans": "food", "snap peas": "food", "asparagus": "food", "celery": "food", "persimmon": "food", "loquat": "food", "coconut": "food", "dragon fruit": "food", "passion fruit": "food", "lychee": "food", "blueberries": "food", "raspberries": "food", "shiitake": "food", "enoki": "food", "shimeji": "food", "maitake": "food", "king oyster mushroom": "food", "button mushroom": "food", "matsutake": "food", "nameko": "food", "wood ear mushroom": "food", "basil": "food", "mint": "food", "parsley": "food", "rosemary": "food", "wasabi": "food", "shiso": "food", "green onions": "food", "thyme": "food", "cilantro": "food", "marshmallow": "food", "nagaimo yam": "food", "baby food": "food", "mug": "daily", "chair": "daily", "table": "daily", "clock": "daily", "key": "daily", "umbrella": "daily", "smartphone": "daily", "television": "daily", "bed": "daily", "door": "daily", "window": "daily", "envelope": "daily", "nail clippers": "daily", "charger": "daily", "doorknob": "daily", "faucet": "daily", "outlet": "daily", "light bulb": "daily", "curtain": "daily", "mirror": "daily", "towel": "daily", "toothbrush": "daily", "soap": "daily", "frying pan": "daily", "pot": "daily", "knife": "daily", "fork": "daily", "spoon": "daily", "plate": "daily", "rice bowl": "daily", "chopsticks": "daily", "teapot": "daily", "screwdriver": "daily", "hammer": "daily", "wrench": "daily", "nut": "daily", "bolt": "daily", "nail": "daily", "fire extinguisher": "daily", "flashlight": "daily", "sofa": "daily", "lamp": "daily", "stairs": "daily", "bathtub": "daily", "shower": "daily", "toilet": "daily", "sink": "daily", "cushion": "daily", "carpet": "daily", "refrigerator": "daily", "microwave": "daily", "washing machine": "daily", "vacuum cleaner": "daily", "fan": "daily", "air conditioner": "daily", "rice cooker": "daily", "toaster": "daily", "hair dryer": "daily", "spatula": "daily", "ladle": "daily", "cutting board": "daily", "strainer": "daily", "whisk": "daily", "measuring cup": "daily", "oven mitt": "daily", "apron": "daily", "tray": "daily", "shampoo": "daily", "toothpaste": "daily", "razor": "daily", "comb": "daily", "hairbrush": "daily", "sponge": "daily", "shower curtain": "daily", "plunger": "daily", "laundry basket": "daily", "watering can": "daily", "shovel": "daily", "bucket": "daily", "hose": "daily", "flower pot": "daily", "rake": "daily", "wheelbarrow": "daily", "ladder": "daily", "broom": "daily", "bandage": "daily", "thermometer": "daily", "medicine": "daily", "face mask": "daily", "stethoscope": "daily", "wheelchair": "daily", "crutch": "daily", "syringe": "daily", "first aid kit": "daily", "hand fan": "daily", "kotatsu": "daily", "microphone": "daily", "headphones": "daily", "speaker": "daily", "radio": "daily", "computer": "daily", "keyboard": "daily", "mouse": "daily", "printer": "daily", "monitor": "daily", "telephone": "daily", "calculator": "daily", "calendar": "daily", "folder": "daily", "wallet": "daily", "coin": "daily", "bill": "daily", "cash register": "daily", "shopping cart": "daily", "shopping bag": "daily", "price tag": "daily", "barcode": "daily", "receipt": "daily", "bookshelf": "daily", "drawer": "daily", "closet": "daily", "roof": "daily", "chimney": "daily", "doorbell": "daily", "wall clock": "daily", "glass": "daily", "straw": "daily", "napkin": "daily", "teacup": "daily", "toilet paper": "daily", "tissues": "daily", "cotton swab": "daily", "dental floss": "daily", "bath towel": "daily", "washbasin": "daily", "shower head": "daily", "wall": "daily", "lid": "daily", "dish rack": "daily", "peeler": "daily", "grater": "daily", "rolling pin": "daily", "tongs": "daily", "kitchen scissors": "daily", "pillow": "daily", "futon": "daily", "mattress": "daily", "alarm clock": "daily", "hanger": "daily", "ironing board": "daily", "storage box": "daily", "wastebasket": "daily", "floor cushion": "daily", "iron": "daily", "sewing machine": "daily", "electric kettle": "daily", "blender": "daily", "coffee maker": "daily", "oven": "daily", "dishwasher": "daily", "air purifier": "daily", "humidifier": "daily", "pill bottle": "daily", "capsule": "daily", "crutches": "daily", "bandage roll": "daily", "hot water bottle": "daily", "ice pack": "daily", "screw": "daily", "hook": "daily", "chain": "daily", "padlock": "daily", "hinge": "daily", "measuring spoons": "daily", "turner": "daily", "can opener": "daily", "bottle opener": "daily", "corkscrew": "daily", "kitchen timer": "daily", "dish towel": "daily", "photo frame": "daily", "vase": "daily", "incense": "daily", "tissue box": "daily", "remote control": "daily", "battery": "daily", "plug": "daily", "ceiling fan": "daily", "heater": "daily", "fireplace": "daily", "rocking chair": "daily", "bunk bed": "daily", "wardrobe": "daily", "dresser": "daily", "ceiling light": "daily", "floor lamp": "daily", "dish soap": "daily", "aluminum foil": "daily", "plastic wrap": "daily", "paper towel": "daily", "chopstick rest": "daily", "placemat": "daily", "coaster": "daily", "mouthwash": "daily", "bath sponge": "daily", "shower cap": "daily", "bath salts": "daily", "hair tie": "daily", "cotton pads": "daily", "pruning shears": "daily", "step ladder": "daily", "trowel": "daily", "hand warmer": "daily", "thermos": "daily", "blanket": "daily", "snow shovel": "daily", "dryer": "daily", "robot vacuum": "daily", "dehumidifier": "daily", "espresso machine": "daily", "juicer": "daily", "food processor": "daily", "stand mixer": "daily", "electric toothbrush": "daily", "suitcase": "daily", "passport": "daily", "crib": "daily", "car": "town", "bicycle": "town", "train": "town", "bus": "town", "airplane": "town", "ship": "town", "truck": "town", "motorcycle": "town", "ambulance": "town", "fire engine": "town", "taxi": "town", "traffic light": "town", "bridge": "town", "hospital": "town", "school": "town", "shop": "town", "post box": "town", "vending machine": "town", "tent": "town", "station": "town", "ticket": "town", "ticket gate": "town", "platform": "town", "escalator": "town", "elevator": "town", "bench": "town", "helicopter": "town", "hot air balloon": "town", "unicycle": "town", "scooter": "town", "skateboard": "town", "roller skates": "town", "canoe": "town", "submarine": "town", "cable car": "town", "police car": "town", "garbage truck": "town", "crane truck": "town", "bulldozer": "town", "excavator": "town", "mixer truck": "town", "delivery truck": "town", "forklift": "town", "tractor": "town", "crosswalk": "town", "tunnel": "town", "parking lot": "town", "gas station": "town", "railroad crossing": "town", "bus stop": "town", "roundabout": "town", "manhole": "town", "slide": "town", "swing": "town", "seesaw": "town", "jungle gym": "town", "sandbox": "town", "monkey bars": "town", "merry-go-round": "town", "spring rider": "town", "tricycle": "town", "bakery": "town", "bookstore": "town", "flower shop": "town", "pharmacy": "town", "convenience store": "town", "supermarket": "town", "barber shop": "town", "post office": "town", "bank": "town", "house": "town", "apartment": "town", "castle": "town", "lighthouse": "town", "windmill": "town", "igloo": "town", "treehouse": "town", "skyscraper": "town", "hut": "town", "station bench": "town", "coin locker": "town", "platform roof": "town", "tactile paving": "town", "anchor": "town", "sailboat": "town", "kayak": "town", "raft": "town", "horse carriage": "town", "rickshaw": "town", "monorail": "town", "tram": "town", "gondola": "town", "snowmobile": "town", "jet ski": "town", "tow truck": "town", "shrine": "town", "church": "town", "mosque": "town", "stadium": "town", "theater": "town", "museum": "town", "library": "town", "zoo": "town", "fountain": "town", "statue": "town", "picnic sheet": "town", "cement mixer": "town", "steam locomotive": "town", "ropeway": "town", "ferry": "town", "cruise ship": "town", "cargo ship": "town", "seaplane": "town", "kick scooter": "town", "inline skates": "town", "moped": "town", "folding bicycle": "town", "electric scooter": "town", "segway": "town", "balance bike": "town", "rowboat": "town", "fishing boat": "town", "paddle boat": "town", "houseboat": "town", "icebreaker": "town", "temple": "town", "police box": "town", "fire hydrant": "town", "ATM": "town", "rocket": "town", "drone": "town", "satellite": "town", "glasses": "clothes", "cap": "clothes", "shoes": "clothes", "eye": "clothes", "ear": "clothes", "nose": "clothes", "mouth": "clothes", "hand": "clothes", "foot": "clothes", "hair": "clothes", "tooth": "clothes", "shirt": "clothes", "pants": "clothes", "skirt": "clothes", "dress": "clothes", "jacket": "clothes", "socks": "clothes", "gloves": "clothes", "scarf": "clothes", "boots": "clothes", "arm": "clothes", "leg": "clothes", "knee": "clothes", "finger": "clothes", "neck": "clothes", "back": "clothes", "chest": "clothes", "stomach": "clothes", "buttocks": "clothes", "necktie": "clothes", "belt": "clothes", "ring": "clothes", "necklace": "clothes", "earrings": "clothes", "wristwatch": "clothes", "sunglasses": "clothes", "wide hat": "clothes", "elbow": "clothes", "fist": "clothes", "heel": "clothes", "cheek": "clothes", "forehead": "clothes", "eyebrow": "clothes", "raincoat": "clothes", "swimsuit": "clothes", "stroller": "clothes", "baby bottle": "clothes", "diaper": "clothes", "pacifier": "clothes", "rattle": "clothes", "bib": "clothes", "baby chair": "clothes", "karate uniform": "clothes", "earmuffs": "clothes", "snow boots": "clothes", "bow tie": "clothes", "suspenders": "clothes", "pajamas": "clothes", "yukata": "clothes", "kimono": "clothes", "vest": "clothes", "sandals": "clothes", "rain boots": "clothes", "high heels": "clothes", "loafers": "clothes", "geta": "clothes", "zori": "clothes", "clogs": "clothes", "ballet shoes": "clothes", "cleats": "clothes", "beret": "clothes", "beanie": "clothes", "top hat": "clothes", "cowboy hat": "clothes", "chef hat": "clothes", "graduation cap": "clothes", "swim cap": "clothes", "straw hat": "clothes", "shoulder": "clothes", "ankle": "clothes", "chin": "clothes", "parasol": "clothes", "bandana": "clothes", "baby bib": "clothes", "baby walker": "clothes", "teething ring": "clothes", "helmet": "clothes", "stuffed toy": "play", "piano": "play", "guitar": "play", "violin": "play", "drum": "play", "trumpet": "play", "flute": "play", "harmonica": "play", "tambourine": "play", "xylophone": "play", "soccer ball": "play", "tennis ball": "play", "basketball": "play", "volleyball": "play", "tennis racket": "play", "bat": "play", "glove": "play", "bowling ball": "play", "badminton racket": "play", "campfire": "play", "compass": "play", "map": "play", "binoculars": "play", "lantern": "play", "rope": "play", "axe": "play", "picnic basket": "play", "snowman": "play", "sled": "play", "ice skates": "play", "Christmas tree": "play", "fireworks": "play", "kite": "play", "swim ring": "play", "goggles": "play", "beach ball": "play", "surfboard": "play", "life jacket": "play", "snorkel": "play", "balloon": "play", "parachute": "play", "paper airplane": "play", "pinwheel": "play", "recorder": "play", "castanets": "play", "maracas": "play", "triangle": "play", "hand bell": "play", "toy blocks": "play", "puzzle": "play", "yo-yo": "play", "spinning top": "play", "marbles": "play", "jump rope": "play", "frisbee": "play", "doll": "play", "robot": "play", "cello": "play", "harp": "play", "saxophone": "play", "clarinet": "play", "accordion": "play", "banjo": "play", "ukulele": "play", "organ": "play", "gong": "play", "archery": "play", "fencing": "play", "barbell": "play", "gymnastics rings": "play", "balance beam": "play", "hurdle": "play", "javelin": "play", "shot put": "play", "discus": "play", "goal post": "play", "whistle": "play", "medal": "play", "trophy": "play", "stopwatch": "play", "dumbbell": "play", "pool": "play", "skis": "play", "snowboard": "play", "shuttlecock": "play", "fishing rod": "play", "sleeping bag": "play", "life ring": "play", "boxing gloves": "play", "punching bag": "play", "treadmill": "play", "exercise bike": "play", "yoga mat": "play", "hula hoop": "play", "dartboard": "play", "bowling pin": "play", "metronome": "play", "music stand": "play", "baton": "play", "bubbles": "play", "ski poles": "play", "triangle instrument": "play", "drumsticks": "play", "building blocks": "play", "jigsaw puzzle": "play", "dominoes": "play", "kendama": "play", "playing cards": "play", "chess": "play", "shogi": "play", "weightlifting": "play", "sumo ring": "play", "kendo sword": "play", "pommel horse": "play", "tennis net": "play", "golf ball": "play", "ping pong paddle": "play", "basketball hoop": "play", "soccer goal": "play", "torii gate": "play", "pagoda": "play", "stone lantern": "play", "temple bell": "play", "daruma": "play", "maneki-neko": "play", "folding fan": "play", "candle": "play", "birthday cake": "play", "present": "play", "party hat": "play", "snow globe": "play", "wreath": "play", "Easter egg": "play", "jack-o'-lantern": "play", "Santa hat": "play", "omikuji": "play", "ema": "play", "koinobori": "play", "kadomatsu": "play", "kagami mochi": "play", "shimenawa": "play", "flower": "nature", "rose": "nature", "lily": "nature", "tulip": "nature", "sunflower": "nature", "cherry blossom": "nature", "dandelion": "nature", "violet": "nature", "carnation": "nature", "daisy": "nature", "sun": "nature", "moon": "nature", "star": "nature", "cloud": "nature", "rain": "nature", "snowflake": "nature", "rainbow": "nature", "mountain": "nature", "sea": "nature", "tree": "nature", "thunderstorm": "nature", "tornado": "nature", "fog": "nature", "ice": "nature", "puddle": "nature", "icicle": "nature", "hail": "nature", "snowball": "nature", "leaf": "nature", "branch": "nature", "seed": "nature", "sprout": "nature", "bamboo": "nature", "pine tree": "nature", "cactus": "nature", "acorn": "nature", "clover": "nature", "morning glory": "nature", "hydrangea": "nature", "lavender": "nature", "poppy": "nature", "cosmos": "nature", "marigold": "nature", "pansy": "nature", "iris": "nature", "plum blossom": "nature", "bonsai": "nature", "coral": "nature", "pearl": "nature", "seashell": "nature", "volcano": "nature", "waterfall": "nature", "cave": "nature", "island": "nature", "desert": "nature", "forest": "nature", "river": "nature", "lake": "nature", "cliff": "nature", "seaweed": "nature", "frost": "nature", "mud": "nature", "dew": "nature", "spider web": "nature", "pinecone": "nature", "four-leaf clover": "nature", "shooting star": "nature", "aurora": "nature", "UFO": "nature", "geyser": "nature", "maple leaf": "nature", "venus flytrap": "nature", "book": "school", "pencil": "school", "backpack": "school", "scissors": "school", "tape": "school", "glue": "school", "ruler": "school", "eraser": "school", "notebook": "school", "crayon": "school", "pen": "school", "desk": "school", "blackboard": "school", "globe": "school", "lunch box": "school", "water bottle": "school", "magnet": "school", "stapler": "school", "paperclip": "school", "pushpin": "school", "ink": "school", "paint": "school", "paintbrush": "school", "palette": "school", "sketchbook": "school", "colored pencils": "school", "picture book": "school", "coloring book": "school", "school bag": "school", "textbook": "school", "workbook": "school", "pencil case": "school", "chalk": "school", "lunch tray": "school", "abacus": "school", "sticky note": "school", "binder": "school", "hole punch": "school", "correction tape": "school", "bookmark": "school", "name tag": "school", "stamp pad": "school", "stamp": "school", "paperweight": "school", "flask": "school", "test tube": "school", "microscope": "school", "telescope": "school", "scale": "school", "beaker": "school", "dropper": "school", "funnel": "school", "circle": "school", "square": "school", "diamond": "school", "heart": "school", "oval": "school", "rectangle": "school", "crescent": "school", "pentagon": "school", "cross": "school", "red": "school", "blue": "school", "yellow": "school", "green": "school", "purple": "school", "pink": "school", "brown": "school", "black": "school", "protractor": "school", "triangle ruler": "school", "fountain pen": "school", "ink bottle": "school", "easel": "school", "clay": "school", "origami": "school", "binder clip": "school", "rubber band": "school", "stickers": "school", "postcard": "school", "ballpoint pen": "school", "letter opener": "school", "pencil holder": "school", "paper tray": "school", "randoseru": "school", "safety goggles": "school", "lab coat": "school", "bunsen burner": "school", "glue stick": "school", "tape dispenser": "school", "sticky notes": "school", "clipboard": "school", "file folder": "school", "staple remover": "school", "whiteboard": "school", "tongue": "clothes"};
+function poolOf(genre) { return genre ? WORDS.filter(w => GENRE_OF[w[0]] === genre) : WORDS; }
+function buildQ(pool, seedStr, count) {
+  const rnd = mulberry32(hashStr(seedStr));
+  const set = shuffled(pool, rnd).slice(0, count);
+  const srcPool = set.length >= 3 ? set : pool;
+  return set.map(w => {
+    const others = shuffled(srcPool.filter(x => x !== w), rnd).slice(0, 2);
+    return { word: w, choices: shuffled([w, ...others], rnd) };
+  });
+}
+const GENRE_LABEL = { life: '🐾 生き物', food: '🍙 食べ物', daily: '🏠 日用品', town: '🚗 乗り物・まち', clothes: '👕 服・からだ', play: '⚽ スポーツ・あそび', nature: '🌿 しぜん・天気', school: '✏️ 学校・勉強' };
 
 /* ---------- sound ---------- */
 let audioCtx = null, soundOn = localStorage.getItem('es_sound') !== '0';
@@ -1174,28 +1233,49 @@ function startCountdown(done) {
     else { num.textContent = 'GO!'; sndGo(); clearInterval(iv); setTimeout(() => { ov.style.display = 'none'; done(); }, 420); }
   }, 700);
 }
+function lampsHtml(prog, total, done) {
+  let s = '';
+  for (let i = 0; i < total; i++) s += '<span class="lamp' + (i < prog ? ' on' : '') + '"></span>';
+  return s + (done ? ' 🏁' : '');
+}
+function renderMyLamps() {
+  if (!race) { $('lamps').innerHTML = ''; return; }
+  if (race.timeLimitMs) { $('lamps').innerHTML = '💡 正解ランプ：' + lampsHtml(Math.min(race.idx, 30), Math.min(Math.max(race.idx, 10), 30), false); return; }
+  $('lamps').innerHTML = lampsHtml(race.idx, race.questions.length, false);
+}
 function startRun(opts) {
-  // opts: {mode:'solo'|'vs'|'tourney', seed, onProgress, onFinish}
+  // opts: {mode:'solo'|'vs'|'tourney'|'learn-ta'|'learn-tl', seed, pool?, count?, timeLimitMs?, onProgress, onFinish}
   showPanel('racePanel');
   $('raceOthers').innerHTML = '';
-  const questions = buildQuestions(opts.seed);
+  const questions = opts.pool ? buildQ(opts.pool, opts.seed, opts.count || 10) : buildQuestions(opts.seed);
   race = { ...opts, questions, idx: 0, penaltyMs: 0, mistakes: 0, startAt: 0, finished: false };
+  window.lastRunOpts = (opts.mode === 'solo' || (opts.mode || '').startsWith('learn')) ? opts : null;
   startCountdown(() => {
     race.startAt = performance.now();
     race.timerId = setInterval(tickTimer, 47);
     renderQuestion();
   });
-  $('qProgress').textContent = 'Q1 / 10';
-  $('timer').textContent = '0.00';
+  $('qProgress').textContent = opts.timeLimitMs ? '⌛ 制限時間チャレンジ' : 'Q1 / ' + questions.length;
+  $('timer').textContent = opts.timeLimitMs ? (opts.timeLimitMs / 1000).toFixed(0) : '0.00';
   $('qImg').src = imgOf(questions[0].word);
+  renderMyLamps();
 }
 function tickTimer() {
-  if (!race || !race.startAt) return;
-  $('timer').textContent = fmt(performance.now() - race.startAt + race.penaltyMs);
+  if (!race || !race.startAt || race.finished) return;
+  const elapsed = performance.now() - race.startAt + race.penaltyMs;
+  if (race.timeLimitMs) {
+    const remain = Math.max(0, race.timeLimitMs - elapsed);
+    $('timer').textContent = (remain / 1000).toFixed(1);
+    $('qProgress').textContent = '⌛ のこり ' + Math.ceil(remain / 1000) + ' 秒｜正解 ' + race.idx + ' 問';
+    if (remain <= 0) finishRun();
+    return;
+  }
+  $('timer').textContent = fmt(elapsed);
 }
 function renderQuestion() {
   const q = race.questions[race.idx];
-  $('qProgress').textContent = 'Q' + (race.idx + 1) + ' / 10';
+  if (!race.timeLimitMs) $('qProgress').textContent = 'Q' + (race.idx + 1) + ' / ' + race.questions.length;
+  renderMyLamps();
   $('qImg').src = imgOf(q.word);
   const box = $('choices'); box.innerHTML = '';
   q.choices.forEach(w => {
@@ -1212,6 +1292,7 @@ function answer(btn, w) {
     btn.classList.add('right');
     sndCorrect(); speak(q.word[0]);
     race.idx++;
+    renderMyLamps();
     if (race.onProgress) race.onProgress(race.idx);
     if (race.idx >= race.questions.length) { finishRun(); return; }
     setTimeout(renderQuestion, 240);
@@ -1228,10 +1309,21 @@ function answer(btn, w) {
   }
 }
 function finishRun() {
+  if (!race || race.finished) return;
   race.finished = true;
   clearInterval(race.timerId);
   const total = Math.round(performance.now() - race.startAt + race.penaltyMs);
   sndGoal();
+  if (race.mode === 'learn-tl') {
+    showResult(0, '', '');
+    $('resultTime').textContent = race.idx + ' 問 正解！';
+    $('resultDetail').textContent = (race.genreLabel || '🌈 すべて') + '｜制限時間 ' + (race.timeLimitMs / 1000) + ' 秒｜ミス ' + race.mistakes + ' 回';
+    return;
+  }
+  if (race.mode === 'learn-ta') {
+    showResult(total, (race.genreLabel || '🌈 すべて') + '｜' + race.questions.length + '問タイムアタック｜ミス ' + race.mistakes + ' 回（ペナルティ +' + fmt(race.mistakes * 500) + '秒）');
+    return;
+  }
   if (race.onFinish) race.onFinish(total);
   if (race.mode === 'solo') {
     const key = 'es_best_' + jstDateStr();
@@ -1253,7 +1345,7 @@ $('quitRaceBtn').onclick = () => {
   if (vsRoom) { leaveRoom(); }
   showPanel('homePanel');
 };
-$('againBtn').onclick = () => startRun({ mode: 'solo', seed: 'solo-' + jstDateStr() });
+$('againBtn').onclick = () => { if (window.lastRunOpts) startRun({ ...window.lastRunOpts, seed: window.lastRunOpts.mode === 'solo' ? 'solo-' + jstDateStr() : 'learn-' + Date.now() }); else startRun({ mode: 'solo', seed: 'solo-' + jstDateStr() }); };
 $('homeBtn').onclick = () => { showPanel('homePanel'); refreshTourney(); };
 function updateBestLine() {
   const b = +(localStorage.getItem('es_best_' + jstDateStr()) || 0);
@@ -1261,6 +1353,23 @@ function updateBestLine() {
 }
 updateBestLine();
 $('soloBtn').onclick = () => { localStorage.setItem('es_name', myName()); startRun({ mode: 'solo', seed: 'solo-' + jstDateStr() }); };
+$('patternSel').addEventListener('change', () => {
+  const tl = $('patternSel').value === 'tl';
+  $('countWrap').classList.toggle('hidden', tl);
+  $('limitWrap').classList.toggle('hidden', !tl);
+});
+$('learnBtn').onclick = () => {
+  localStorage.setItem('es_name', myName());
+  const genre = $('genreSel').value;
+  const pool = poolOf(genre);
+  const label = genre ? GENRE_LABEL[genre] : '🌈 すべて';
+  const seed = 'learn-' + Date.now();
+  if ($('patternSel').value === 'tl') {
+    startRun({ mode: 'learn-tl', seed, pool, count: 300, timeLimitMs: (+$('limitSel').value) * 1000, genreLabel: label });
+  } else {
+    startRun({ mode: 'learn-ta', seed, pool, count: +$('countSel').value, genreLabel: label });
+  }
+};
 
 /* ================= versus rooms ================= */
 let vsRoom = null, vsChannel = null, vsPoll = null, vsState = null;
@@ -1279,7 +1388,7 @@ function renderVs() {
   } else if (vsState.phase === 'racing') {
     const others = vsState.players.filter(p => p.id !== myId);
     $('raceOthers').innerHTML = others.map(p =>
-      '<div class="progRow"><div class="nm">' + escapeHtml(p.name) + (p.done ? ' 🏁 ' + fmt(p.timeMs) + '秒' : '　Q' + Math.min(p.prog + 1, 10) + ' / 10') + '</div><div class="progBar"><div style="width:' + (p.prog * 10) + '%"></div></div></div>').join('');
+      '<div class="lampRow"><div class="nm">' + escapeHtml(p.name) + '</div><div>' + lampsHtml(p.prog, 10, p.done) + (p.done ? ' ' + fmt(p.timeMs) + '秒' : '') + '</div></div>').join('');
     const allDone = vsState.players.every(p => p.done);
     if (allDone && race && race.mode === 'vs' && race.finished) {
       const sorted = [...vsState.players].sort((a, b) => a.timeMs - b.timeMs);
@@ -1306,7 +1415,7 @@ async function fetchVs() {
   const prevPhase = vsState ? vsState.phase : null;
   vsState = data.state;
   if (vsState.phase === 'racing' && prevPhase === 'lobby' && (!race || race.mode !== 'vs')) {
-    startRun({ mode: 'vs', seed: 'vs-' + vsRoom + '-' + vsState.date,
+    startRun({ mode: 'vs', seed: vsState.seed || ('vs-' + vsRoom + '-' + vsState.date), pool: WORDS, count: 10,
       onProgress: prog => updateMyVs({ prog }),
       onFinish: total => updateMyVs({ prog: 10, done: true, timeMs: total }) });
   }
@@ -1323,7 +1432,7 @@ async function updateMyVs(patch) {
 $('createRoomBtn').onclick = async () => {
   localStorage.setItem('es_name', myName());
   const code = Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
-  const state = { v: 1, phase: 'lobby', hostId: myId, date: jstDateStr(), players: [{ id: myId, name: myName(), prog: 0, done: false, timeMs: null }] };
+  const state = { v: 2, phase: 'lobby', hostId: myId, date: jstDateStr(), seed: 'vsr-' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), players: [{ id: myId, name: myName(), prog: 0, done: false, timeMs: null }] };
   const { error } = await sb.from('eng_rooms').insert({ code, state });
   if (error) { $('roomMsg').textContent = '部屋を作れませんでした。もう一度お試しください。'; return; }
   vsRoom = code; vsState = state;
@@ -1350,8 +1459,9 @@ $('vsStartBtn').onclick = async () => {
   if (!vsState) return;
   const s = JSON.parse(JSON.stringify(vsState));
   s.phase = 'racing';
+  if (!s.seed) s.seed = 'vsr-' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
   await saveVs(s);
-  startRun({ mode: 'vs', seed: 'vs-' + vsRoom + '-' + s.date,
+  startRun({ mode: 'vs', seed: s.seed, pool: WORDS, count: 10,
     onProgress: prog => updateMyVs({ prog }),
     onFinish: total => updateMyVs({ prog: 10, done: true, timeMs: total }) });
 };
