@@ -132,7 +132,7 @@
       <p>友だちとタイム勝負。出題は<b>ランダム10問</b>（全員同じ問題）。答えるたびに上のランプが点くよ。部屋を作ってコードを伝えるか、コードで部屋に入ってください。</p>
       <button class="btn" id="createRoomBtn">部屋を作る</button>
       <div class="rowBtns">
-        <input type="text" id="joinCode" class="codeInput" maxlength="4" placeholder="CODE" style="flex:1;">
+        <input type="text" id="joinCode" class="codeInput" maxlength="3" inputmode="numeric" placeholder="123" style="flex:1;">
         <button class="btn orange" id="joinRoomBtn" style="flex:1;">部屋に入る</button>
       </div>
       <p class="small" id="roomMsg"></p>
@@ -1431,10 +1431,14 @@ async function updateMyVs(patch) {
 }
 $('createRoomBtn').onclick = async () => {
   localStorage.setItem('es_name', myName());
-  const code = Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
   const state = { v: 2, phase: 'lobby', hostId: myId, date: jstDateStr(), seed: 'vsr-' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), players: [{ id: myId, name: myName(), prog: 0, done: false, timeMs: null }] };
-  const { error } = await sb.from('eng_rooms').insert({ code, state });
-  if (error) { $('roomMsg').textContent = '部屋を作れませんでした。もう一度お試しください。'; return; }
+  let code = null;
+  for (let i = 0; i < 8 && !code; i++) {
+    const c = String(100 + Math.floor(Math.random() * 900));
+    const { error } = await sb.from('eng_rooms').insert({ code: c, state });
+    if (!error) code = c;
+  }
+  if (!code) { $('roomMsg').textContent = '部屋を作れませんでした。もう一度お試しください。'; return; }
   vsRoom = code; vsState = state;
   await joinVsChannel(code);
   renderVs();
@@ -1442,7 +1446,7 @@ $('createRoomBtn').onclick = async () => {
 $('joinRoomBtn').onclick = async () => {
   localStorage.setItem('es_name', myName());
   const code = ($('joinCode').value || '').trim().toUpperCase();
-  if (code.length !== 4) { $('roomMsg').textContent = '4文字のコードを入れてください。'; return; }
+  if (!/^\d{3}$/.test(code)) { $('roomMsg').textContent = '3桁の数字を入れてください。'; return; }
   const { data } = await sb.from('eng_rooms').select('state').eq('code', code).single();
   if (!data) { $('roomMsg').textContent = 'その部屋は見つかりませんでした。'; return; }
   const s = data.state;
