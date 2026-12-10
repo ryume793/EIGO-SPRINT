@@ -226,6 +226,7 @@
     <ul class="plist" id="lobbyPlayers"></ul>
     <button class="btn" id="shareRoomBtn">📤 招待リンクを送る</button>
     <button class="btn green" id="vsStartBtn">▶ レーススタート（ホスト）</button>
+    <p class="small center" id="lobbyWait" style="display:none">ホストがスタートするのを待ってね…</p>
     <button class="btn gray" id="leaveRoomBtn">部屋を出る</button>
   </div>
 
@@ -1517,8 +1518,15 @@ function renderVs() {
   if (vsState.phase === 'lobby') {
     showPanel('lobbyPanel');
     $('lobbyCode').textContent = vsRoom;
-    $('lobbyPlayers').innerHTML = vsState.players.map(p => '<li>' + escapeHtml(p.name) + (p.id === vsState.hostId ? '<span class="tag">ホスト</span>' : '') + '</li>').join('');
-    $('vsStartBtn').style.display = (vsState.hostId === myId && vsState.players.length >= 2) ? '' : 'none';
+    const hostPresent = vsState.players.some(p => p.id === vsState.hostId);
+    const effHostId = hostPresent ? vsState.hostId : (vsState.players[0] && vsState.players[0].id);
+    $('lobbyPlayers').innerHTML = vsState.players.map(p => '<li>' + escapeHtml(p.name) + (p.id === effHostId ? '<span class="tag">ホスト</span>' : '') + '</li>').join('');
+    const iAmHost = effHostId === myId;
+    const sBtn = $('vsStartBtn');
+    sBtn.style.display = iAmHost ? '' : 'none';
+    sBtn.disabled = vsState.players.length < 2;
+    sBtn.textContent = vsState.players.length < 2 ? '▶ あと1人そろったらスタートできます' : '▶ レーススタート（ホスト）';
+    $('lobbyWait').style.display = iAmHost ? 'none' : '';
   } else if (vsState.phase === 'racing') {
     renderTracks();
     const allDone = vsState.players.every(p => p.done);
