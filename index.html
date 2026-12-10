@@ -222,8 +222,9 @@
 
   <div id="lobbyPanel" class="panel hidden">
     <h2>部屋コード：<span id="lobbyCode"></span></h2>
-    <p class="small">このコードを友だちに伝えてください。全員そろったらホストがスタート！</p>
+    <p class="small">このコードを伝えるか、招待リンクを送ってください。全員そろったらホストがスタート！</p>
     <ul class="plist" id="lobbyPlayers"></ul>
+    <button class="btn" id="shareRoomBtn">📤 招待リンクを送る</button>
     <button class="btn green" id="vsStartBtn">▶ レーススタート（ホスト）</button>
     <button class="btn gray" id="leaveRoomBtn">部屋を出る</button>
   </div>
@@ -1723,6 +1724,24 @@ async function leaveRoom() {
   vsRoom = null; vsState = null;
 }
 $('leaveRoomBtn').onclick = async () => { await leaveRoom(); showPanel('homePanel'); };
+$('shareRoomBtn').onclick = async () => {
+  if (!vsRoom) return;
+  const url = location.origin + location.pathname + '?room=' + vsRoom;
+  const text = 'EIGO SPRINTで対戦しよう！タップで部屋に入れるよ（部屋番号' + vsRoom + '）';
+  if (navigator.share) { try { await navigator.share({ title: 'EIGO SPRINT', text, url }); } catch (e) {} }
+  else {
+    try { await navigator.clipboard.writeText(text + '\n' + url); alert('招待リンクをコピーしました！LINEなどに貼って送ってね'); }
+    catch (e) { prompt('このリンクをコピーして送ってね', url); }
+  }
+};
+(function () {
+  const m = location.search.match(/[?&]room=(\d{3})/);
+  if (m) {
+    $('joinCode').value = m[1];
+    history.replaceState(null, '', location.pathname);
+    $('joinRoomBtn').click();
+  }
+})();
 
 /* ================= tournament ================= */
 function nextSlotStart() {
