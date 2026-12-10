@@ -1528,7 +1528,7 @@ function startSurvival(level) {
   const cpuIdx = [1, 2, 3][(level - 1) % 3];
   const baseMs = Math.max(1050, 2900 - (level - 1) * 180);
   surv = { level, cpuIdx, cpuProg: 0, myDone: false, timer: null, nextAt: 0 };
-  startRun({ mode: 'survival', seed: 'surv-' + Date.now(),
+  startRun({ mode: 'survival', seed: 'surv-' + Date.now(), pool: WORDS, count: 10,
     onProgress: () => { sndPun(true); renderSurvTracks(); },
     onFinish: total => {
       stopSurvival();
