@@ -16,7 +16,7 @@
   #banner { position:relative; background:linear-gradient(180deg,#12b58c,#0aa37e); border:3.5px solid #07856a; border-radius:24px;
     padding:12px 10px 14px; margin:4px 0 16px; text-align:center; box-shadow:0 6px 0 rgba(7,133,106,.35); overflow:hidden; }
   #banner .spark { position:absolute; color:#ffd93c; font-size:16px; }
-  .bannerChars { display:flex; justify-content:center; align-items:flex-end; gap:14px; }
+  .bannerChars { display:flex; justify-content:center; align-items:flex-end; gap:8px; }
   .bannerChars svg { display:block; animation:mozo .5s ease-in-out infinite; }
   .logoText { font-size:36px; font-weight:bold; color:#fff; letter-spacing:1px; line-height:1.15;
     text-shadow:2.5px 2.5px 0 rgba(0,0,0,.18); }
@@ -98,6 +98,13 @@
   @keyframes mozo { 0%,100%{transform:rotate(-6deg)} 50%{transform:rotate(6deg) translateY(-2px)} }
   .tname { font-size:10px; font-weight:bold; color:#23405c; max-width:42px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .tname.me { background:#ffe9b8; border-radius:6px; padding:0 3px; }
+  .runner.celebrate svg { animation:celebrate .45s ease-in-out infinite; }
+  @keyframes celebrate { 0%,100%{transform:translateY(0) rotate(-8deg) scale(1.15)} 50%{transform:translateY(-7px) rotate(8deg) scale(1.28)} }
+  #resultChara { text-align:center; margin:4px 0 0; }
+  #resultChara .big { display:inline-block; position:relative; margin-top:20px; }
+  #resultChara svg { width:92px; height:92px; display:block; animation:celebrate .5s ease-in-out infinite; }
+  #resultChara .crown { position:absolute; top:-24px; left:50%; transform:translateX(-50%) rotate(-10deg); font-size:30px; }
+  #resultChara .winName { font-size:19px; font-weight:bold; color:#e05252; margin-top:2px; }
   select.sel { font-size:16px; padding:9px; border-radius:10px; border:2px solid #b9cfe4; width:100%; margin:4px 0 8px; background:#fff; }
   .hidden { display:none !important; }
   #playedCount { text-align:center; font-size:12.5px; color:#7d99b5; margin-top:4px; }
@@ -109,7 +116,7 @@
   <div id="banner">
     <span class="spark" style="left:14px;top:10px;">✦</span><span class="spark" style="right:16px;top:14px;">✦</span>
     <span class="spark" style="left:34px;bottom:44px;font-size:12px;">✦</span><span class="spark" style="right:36px;bottom:50px;font-size:12px;">✦</span>
-    <div class="bannerChars"><svg width="46" height="46" viewBox="0 0 40 40"><ellipse cx="13" cy="9" rx="4" ry="8" fill="#e05252"/><ellipse cx="27" cy="9" rx="4" ry="8" fill="#e05252"/><circle cx="20" cy="24" r="12" fill="#e05252"/><ellipse cx="20" cy="28" rx="6" ry="5" fill="#fff"/><circle cx="16" cy="22" r="1.8" fill="#23405c"/><circle cx="24" cy="22" r="1.8" fill="#23405c"/><ellipse cx="20" cy="26" rx="2" ry="1.4" fill="#23405c" opacity=".35"/></svg><svg width="58" height="58" viewBox="0 0 48 48"><circle cx="24" cy="9" r="5" fill="none" stroke="#cfd8dc" stroke-width="3"/><rect x="19" y="12" width="10" height="5" rx="2" fill="#cfd8dc"/><circle cx="24" cy="30" r="15" fill="#17c3d8" stroke="#eceff1" stroke-width="4"/><polygon points="27,19 18,31 23,31 21,41 31,28 25,28" fill="#ffd93c"/></svg><svg width="46" height="46" viewBox="0 0 40 40"><path d="M8 26 L2 32 L10 32 Z" fill="#3f8fe0"/><circle cx="21" cy="22" r="12" fill="#3f8fe0"/><ellipse cx="15" cy="25" rx="6" ry="4" fill="#fff" opacity=".55"/><polygon points="31,20 38,23 31,26" fill="#f2a007"/><circle cx="24" cy="19" r="1.8" fill="#23405c"/><path d="M17 8 q3 -4 6 0" stroke="#3f8fe0" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg></div>
+    <div class="bannerChars"><svg width="40" height="40" viewBox="0 0 40 40"><ellipse cx="13" cy="9" rx="4" ry="8" fill="#e05252"/><ellipse cx="27" cy="9" rx="4" ry="8" fill="#e05252"/><circle cx="20" cy="24" r="12" fill="#e05252"/><ellipse cx="20" cy="28" rx="6" ry="5" fill="#fff"/><circle cx="16" cy="22" r="1.8" fill="#23405c"/><circle cx="24" cy="22" r="1.8" fill="#23405c"/><ellipse cx="20" cy="26" rx="2" ry="1.4" fill="#23405c" opacity=".35"/></svg><svg width="40" height="40" viewBox="0 0 40 40"><circle cx="12" cy="12" r="5" fill="#43b04a"/><circle cx="28" cy="12" r="5" fill="#43b04a"/><circle cx="12" cy="12" r="2" fill="#fff"/><circle cx="28" cy="12" r="2" fill="#fff"/><circle cx="12" cy="12" r="1.1" fill="#23405c"/><circle cx="28" cy="12" r="1.1" fill="#23405c"/><circle cx="20" cy="25" r="13" fill="#43b04a"/><circle cx="15" cy="23" r="1.8" fill="#23405c"/><circle cx="25" cy="23" r="1.8" fill="#23405c"/><path d="M14 29 q6 4 12 0" stroke="#23405c" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><svg width="54" height="54" viewBox="0 0 48 48"><circle cx="24" cy="9" r="5" fill="none" stroke="#cfd8dc" stroke-width="3"/><rect x="19" y="12" width="10" height="5" rx="2" fill="#cfd8dc"/><circle cx="24" cy="30" r="15" fill="#17c3d8" stroke="#eceff1" stroke-width="4"/><polygon points="27,19 18,31 23,31 21,41 31,28 25,28" fill="#ffd93c"/></svg><svg width="40" height="40" viewBox="0 0 40 40"><path d="M20 6 v-4 M16 6 q-2 -3 -4 -3 M24 6 q2 -3 4 -3" stroke="#f2a007" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="20" cy="23" r="13" fill="#f2b705"/><polygon points="17,24 23,24 20,28" fill="#f27007"/><circle cx="15" cy="20" r="1.8" fill="#23405c"/><circle cx="25" cy="20" r="1.8" fill="#23405c"/><ellipse cx="11" cy="24" rx="2.4" ry="1.6" fill="#ffb3b3"/><ellipse cx="29" cy="24" rx="2.4" ry="1.6" fill="#ffb3b3"/></svg><svg width="40" height="40" viewBox="0 0 40 40"><path d="M8 26 L2 32 L10 32 Z" fill="#3f8fe0"/><circle cx="21" cy="22" r="12" fill="#3f8fe0"/><ellipse cx="15" cy="25" rx="6" ry="4" fill="#fff" opacity=".55"/><polygon points="31,20 38,23 31,26" fill="#f2a007"/><circle cx="24" cy="19" r="1.8" fill="#23405c"/><path d="M17 8 q3 -4 6 0" stroke="#3f8fe0" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg></div>
     <div class="logoText">EI<span class="go">GO</span> SPRINT!</div>
     <div class="subPill">えいごスプリント｜イラストを見て、正しい英語をタップ！</div>
   </div>
@@ -219,7 +226,8 @@
 
   <div id="resultPanel" class="panel hidden">
     <h2 class="center">🏁 ゴール！</h2>
-    <p class="center" style="font-size:34px;font-weight:bold;color:#1b7fd4;" id="resultTime">0.00秒</p>
+    <div id="resultChara"></div>
+    <p class="center" style="font-size:34px;font-weight:bold;color:#0aa37e;" id="resultTime">0.00秒</p>
     <p class="center" id="resultDetail"></p>
     <div id="resultRanking"></div>
     <button class="btn green" id="againBtn">もう一度（ひとり）</button>
@@ -1248,6 +1256,20 @@ const sndWrong = () => tone(150, 0.18, 'sawtooth', 0.1);
 const sndCount = () => tone(660, 0.09, 'square', 0.08);
 const sndGo = () => { tone(990, 0.16, 'square', 0.1); tone(1480, 0.2, 'sine', 0.12, 0.05); };
 const sndGoal = () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.18, 'triangle', 0.15, i * 0.1));
+function sndPun(mine) {
+  if (!soundOn) return;
+  try {
+    const c = ac(), t = c.currentTime;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(mine ? 620 : 440, t);
+    o.frequency.exponentialRampToValueAtTime(mine ? 1240 : 880, t + 0.09);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(mine ? 0.13 : 0.07, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.18);
+  } catch (e) {}
+}
 function speak(en) { if (!soundOn) return; try { const u = new SpeechSynthesisUtterance(en); u.lang = 'en-US'; u.rate = 0.92; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
 
 /* ---------- play counter ---------- */
@@ -1295,6 +1317,7 @@ function startRun(opts) {
   showPanel('racePanel');
   $('raceOthers').innerHTML = '';
   $('tracksL').classList.add('hidden'); $('tracksR').classList.add('hidden');
+  if (opts.mode === 'vs') lastProg = {};
   const questions = opts.pool ? buildQ(opts.pool, opts.seed, opts.count || 10) : buildQuestions(opts.seed);
   race = { ...opts, questions, idx: 0, penaltyMs: 0, mistakes: 0, startAt: 0, finished: false };
   window.lastRunOpts = (opts.mode === 'solo' || (opts.mode || '').startsWith('learn')) ? opts : null;
@@ -1383,6 +1406,7 @@ function finishRun() {
 }
 function showResult(total, detail, rankingHtml) {
   showPanel('resultPanel');
+  $('resultChara').innerHTML = '';
   $('resultTime').textContent = fmt(total) + ' 秒';
   $('resultDetail').textContent = detail || '';
   $('resultRanking').innerHTML = rankingHtml || '';
@@ -1442,6 +1466,10 @@ function renderVs() {
       const me = vsState.players.find(p => p.id === myId);
       showResult(me.timeMs, vsState.players.length + '人中 ' + rank + ' 位！',
         sorted.map((p, i) => '<p class="rank">' + (i + 1) + '位　' + escapeHtml(p.name) + '　' + fmt(p.timeMs) + '秒</p>').join(''));
+      const winner = sorted[0];
+      $('resultChara').innerHTML = '<div class="big"><span class="crown">👑</span>' +
+        runnerSvg(vsState.players.indexOf(winner)) + '</div>' +
+        '<div class="winName">' + escapeHtml(winner.name) + (winner.id === myId ? ' 優勝！🎉' : ' の勝ち！') + '</div>';
     }
   }
 }
@@ -1459,12 +1487,17 @@ function trackHtml(p, i) {
   for (let d = 0; d < 10; d++) dots += '<span class="dot" style="bottom:' + (7 + d * 9.6) + '%"></span>';
   const pct = 2 + Math.min(p.prog || 0, 10) * 8.6;
   return '<div class="track"><div class="goal">' + (p.done ? '🏁' : '⭐') + '</div><div class="rail">' + dots +
-    '<div class="runner" style="bottom:' + pct + '%">' + runnerSvg(i) + '</div></div>' +
+    '<div class="runner' + (p.done ? ' celebrate' : '') + '" style="bottom:' + pct + '%">' + runnerSvg(i) + '</div></div>' +
     '<div class="tname' + (p.id === myId ? ' me' : '') + '">' + escapeHtml(p.name) + '</div></div>';
 }
+let lastProg = {};
 function renderTracks() {
   if (!vsState) return;
   const ps = vsState.players;
+  ps.forEach(p => {
+    if (lastProg[p.id] !== undefined && (p.prog || 0) > lastProg[p.id]) sndPun(p.id === myId);
+    lastProg[p.id] = p.prog || 0;
+  });
   const half = Math.ceil(ps.length / 2);
   const L = $('tracksL'), R = $('tracksR');
   L.innerHTML = ps.slice(0, half).map((p, k) => trackHtml(p, k)).join('');
