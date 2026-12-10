@@ -31,6 +31,7 @@
   .panel.mVs { border-color:#e05252; background:linear-gradient(90deg,#fff1f1,#eef5ff); } .panel.mVs h2 { color:#c73e3e; }
   .panel.mPurple { border-color:#8b5cf6; background:#f4efff; } .panel.mPurple h2 { color:#6d3fd4; }
   .panel.mRule { border-color:#cbb98a; }
+  .panel.mOrange { border-color:#f08300; background:#fff4e5; } .panel.mOrange h2 { color:#c46a00; }
   .panel p { font-size:14px; line-height:1.65; margin:6px 0; }
   input[type=text] { width:100%; font-size:17px; padding:11px 12px; border:2.5px solid #d8c9a8; border-radius:14px; font-family:inherit; font-weight:bold; color:#23405c; background:#fffdf7; }
   .btn { display:block; width:100%; border:none; border-radius:14px; padding:14px 10px; font-size:17px; font-weight:bold; font-family:inherit; color:#fff; cursor:pointer; margin-top:10px;
@@ -193,9 +194,16 @@
       <div id="tourneyResult"></div>
     </div>
 
+    <div class="panel mOrange">
+      <h2>⑤ 🔥 サバイバル（ひとり）</h2>
+      <p>仮想ライバルとレース！勝つたびに相手が速くなるよ</p>
+      <p class="small" id="survBestLine"></p>
+      <button class="btn orange" id="survBtn">▶ サバイバルスタート</button>
+    </div>
+
     <div class="panel mRule">
       <h2>📖 ルール</h2>
-      <p>・トーナメントと練習の問題は毎日新しい10問（みんな同じ問題です）<br>・学習モードと対戦はランダム出題<br>・間違えると+0.5秒、その問題のまま再挑戦<br>・正解すると英語の音声も流れます<br>・対戦とトーナメントは全員同じ問題・同じ並びで公平に勝負</p>
+      <p>・トーナメントと練習の問題は毎日新しい10問（みんな同じ問題です）<br>・学習モードと対戦はランダム出題<br>・間違えると+0.5秒、その問題のまま再挑戦<br>・正解すると英語の音声も流れます<br>・対戦とトーナメントは全員同じ問題・同じ並びで公平に勝負<br>・サバイバルは勝つたびにCPUが速くなります</p>
     </div>
     <div id="playedCount"></div>
   </div>
@@ -1270,6 +1278,23 @@ function sndPun(mine) {
     o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.18);
   } catch (e) {}
 }
+let bgmTimer = null, bgmStep = 0;
+const BGM_MEL = [523,659,784,659, 880,784,659,523, 587,698,880,698, 784,659,523,0,
+                 523,659,784,659, 880,784,659,523, 587,494,587,392, 523,0,0,0];
+const BGM_BASS = [131,0,196,0, 175,0,196,0, 147,0,196,0, 131,0,196,0,
+                  131,0,196,0, 175,0,196,0, 147,0,196,0, 131,0,196,0];
+function bgmStart() {
+  bgmStop(); bgmStep = 0;
+  bgmTimer = setInterval(() => {
+    if (!soundOn) { bgmStep = (bgmStep + 1) % 32; return; }
+    const m = BGM_MEL[bgmStep], b = BGM_BASS[bgmStep];
+    if (m) tone(m, 0.16, 'triangle', 0.05);
+    if (b) tone(b, 0.18, 'sine', 0.07);
+    if (bgmStep % 2 === 1) tone(6000, 0.03, 'square', 0.008);
+    bgmStep = (bgmStep + 1) % 32;
+  }, 215);
+}
+function bgmStop() { if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } }
 function speak(en) { if (!soundOn) return; try { const u = new SpeechSynthesisUtterance(en); u.lang = 'en-US'; u.rate = 0.92; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
 
 /* ---------- play counter ---------- */
@@ -1308,7 +1333,7 @@ function lampsHtml(prog, total, done) {
 }
 function renderMyLamps() {
   if (!race) { $('lamps').innerHTML = ''; return; }
-  if (race.mode === 'vs') { $('lamps').innerHTML = ''; return; }
+  if (race.mode === 'vs' || race.mode === 'survival') { $('lamps').innerHTML = ''; return; }
   if (race.timeLimitMs) { $('lamps').innerHTML = '💡 正解ランプ：' + lampsHtml(Math.min(race.idx, 30), Math.min(Math.max(race.idx, 10), 30), false); return; }
   $('lamps').innerHTML = lampsHtml(race.idx, race.questions.length, false);
 }
@@ -1325,6 +1350,7 @@ function startRun(opts) {
     race.startAt = performance.now();
     race.timerId = setInterval(tickTimer, 47);
     renderQuestion();
+    if (opts.mode === 'vs' || opts.mode === 'survival') bgmStart();
   });
   $('qProgress').textContent = opts.timeLimitMs ? '⌛ 制限時間チャレンジ' : 'Q1 / ' + questions.length;
   $('timer').textContent = opts.timeLimitMs ? (opts.timeLimitMs / 1000).toFixed(0) : '0.00';
@@ -1383,6 +1409,7 @@ function finishRun() {
   if (!race || race.finished) return;
   race.finished = true;
   clearInterval(race.timerId);
+  bgmStop();
   const total = Math.round(performance.now() - race.startAt + race.penaltyMs);
   sndGoal();
   if (race.mode === 'learn-tl') {
@@ -1404,20 +1431,24 @@ function finishRun() {
     updateBestLine();
   }
 }
+let survNext = null;
 function showResult(total, detail, rankingHtml) {
   showPanel('resultPanel');
   $('resultChara').innerHTML = '';
+  survNext = null;
+  $('againBtn').textContent = 'もう一度（ひとり）';
   $('resultTime').textContent = fmt(total) + ' 秒';
   $('resultDetail').textContent = detail || '';
   $('resultRanking').innerHTML = rankingHtml || '';
 }
 $('quitRaceBtn').onclick = () => {
   if (race && race.timerId) clearInterval(race.timerId);
+  bgmStop(); stopSurvival();
   race = null;
   if (vsRoom) { leaveRoom(); }
   showPanel('homePanel');
 };
-$('againBtn').onclick = () => { if (window.lastRunOpts) startRun({ ...window.lastRunOpts, seed: window.lastRunOpts.mode === 'solo' ? 'solo-' + jstDateStr() : 'learn-' + Date.now() }); else startRun({ mode: 'solo', seed: 'solo-' + jstDateStr() }); };
+$('againBtn').onclick = () => { if (survNext) { startSurvival(survNext); return; } if (window.lastRunOpts) startRun({ ...window.lastRunOpts, seed: window.lastRunOpts.mode === 'solo' ? 'solo-' + jstDateStr() : 'learn-' + Date.now() }); else startRun({ mode: 'solo', seed: 'solo-' + jstDateStr() }); };
 $('homeBtn').onclick = () => { showPanel('homePanel'); refreshTourney(); };
 function updateBestLine() {
   const b = +(localStorage.getItem('es_best_' + jstDateStr()) || 0);
@@ -1473,6 +1504,67 @@ function renderVs() {
     }
   }
 }
+let surv = null;
+function updateSurvBest() {
+  const b = +(localStorage.getItem('es_survival_best') || 0);
+  $('survBestLine').textContent = b ? 'これまでの最高：' + b + ' レース突破！' : '';
+}
+function renderSurvTracks() {
+  if (!surv) return;
+  const me = { id: myId, name: myName(), prog: race ? race.idx : 0, done: surv.myDone };
+  const cpu = { id: 'cpu', name: 'CPU Lv.' + surv.level, prog: surv.cpuProg, done: surv.cpuProg >= 10 };
+  $('tracksL').innerHTML = trackHtml(me, 0, surv.myDone && surv.cpuProg < 10 ? '🥇' : null);
+  $('tracksR').innerHTML = trackHtml(cpu, surv.cpuIdx, cpu.done && !surv.myDone ? '🥇' : null);
+  $('tracksL').classList.remove('hidden'); $('tracksR').classList.remove('hidden');
+}
+function stopSurvival() { if (surv && surv.timer) clearInterval(surv.timer); }
+function startSurvival(level) {
+  localStorage.setItem('es_name', myName());
+  const cpuIdx = [1, 2, 3][(level - 1) % 3];
+  const baseMs = Math.max(1050, 2900 - (level - 1) * 180);
+  surv = { level, cpuIdx, cpuProg: 0, myDone: false, timer: null, nextAt: 0 };
+  startRun({ mode: 'survival', seed: 'surv-' + Date.now(),
+    onProgress: () => { sndPun(true); renderSurvTracks(); },
+    onFinish: total => {
+      stopSurvival();
+      if (surv.cpuProg >= 10) return;
+      surv.myDone = true; renderSurvTracks();
+      const cleared = level;
+      const prevBest = +(localStorage.getItem('es_survival_best') || 0);
+      if (cleared > prevBest) localStorage.setItem('es_survival_best', cleared);
+      updateSurvBest();
+      showResult(total, '🔥 レース' + level + ' 勝った！次はもっと速いよ');
+      $('resultChara').innerHTML = '<div class="big"><span class="crown">👑</span>' + runnerSvg(0) + '</div>' +
+        '<div class="winName">' + escapeHtml(myName()) + ' の勝ち！🎉</div>';
+      survNext = level + 1;
+      $('againBtn').textContent = '▶ 次のレースへ（Lv.' + (level + 1) + '）';
+    } });
+  renderSurvTracks();
+  surv.timer = setInterval(() => {
+    if (!race || race.mode !== 'survival' || !race.startAt || race.finished || !surv) return;
+    const elapsed = performance.now() - race.startAt;
+    if (!surv.nextAt) surv.nextAt = baseMs * (0.85 + Math.random() * 0.3);
+    if (elapsed >= surv.nextAt && surv.cpuProg < 10) {
+      surv.cpuProg++;
+      sndPun(false);
+      surv.nextAt = elapsed + baseMs * (0.85 + Math.random() * 0.3);
+      renderSurvTracks();
+      if (surv.cpuProg >= 10) {
+        stopSurvival(); bgmStop();
+        race.finished = true; clearInterval(race.timerId);
+        const cleared = level - 1;
+        showResult(Math.round(elapsed), '💦 レース' + level + ' で負けちゃった… ' + cleared + ' レース突破！');
+        $('resultTime').textContent = cleared + ' レース突破！';
+        $('resultChara').innerHTML = '<div class="big"><span class="crown">👑</span>' + runnerSvg(surv.cpuIdx) + '</div>' +
+          '<div class="winName">CPU Lv.' + level + ' の勝ち！</div>';
+        survNext = 1;
+        $('againBtn').textContent = '▶ もう一度サバイバル';
+      }
+    }
+  }, 100);
+}
+$('survBtn').onclick = () => startSurvival(1);
+updateSurvBest();
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 const RUNNER_COLORS = ['#e05252', '#3f8fe0', '#43b04a', '#f2b705'];
 function runnerSvg(i) {
@@ -1482,11 +1574,12 @@ function runnerSvg(i) {
   if (i % 4 === 2) return '<svg viewBox="0 0 40 40"><circle cx="12" cy="12" r="5" fill="' + c + '"/><circle cx="28" cy="12" r="5" fill="' + c + '"/><circle cx="12" cy="12" r="2" fill="#fff"/><circle cx="28" cy="12" r="2" fill="#fff"/><circle cx="12" cy="12" r="1.1" fill="#23405c"/><circle cx="28" cy="12" r="1.1" fill="#23405c"/><circle cx="20" cy="25" r="13" fill="' + c + '"/><circle cx="15" cy="23" r="1.8" fill="#23405c"/><circle cx="25" cy="23" r="1.8" fill="#23405c"/><path d="M14 29 q6 4 12 0" stroke="#23405c" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
   return '<svg viewBox="0 0 40 40"><path d="M20 6 v-4 M16 6 q-2 -3 -4 -3 M24 6 q2 -3 4 -3" stroke="#f2a007" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="20" cy="23" r="13" fill="' + c + '"/><polygon points="17,24 23,24 20,28" fill="#f27007"/><circle cx="15" cy="20" r="1.8" fill="#23405c"/><circle cx="25" cy="20" r="1.8" fill="#23405c"/><ellipse cx="11" cy="24" rx="2.4" ry="1.6" fill="#ffb3b3"/><ellipse cx="29" cy="24" rx="2.4" ry="1.6" fill="#ffb3b3"/></svg>';
 }
-function trackHtml(p, i) {
+const MEDALS = ['🥇', '🥈', '🥉', '🏅'];
+function trackHtml(p, i, medal) {
   let dots = '';
   for (let d = 0; d < 10; d++) dots += '<span class="dot" style="bottom:' + (7 + d * 9.6) + '%"></span>';
   const pct = 2 + Math.min(p.prog || 0, 10) * 8.6;
-  return '<div class="track"><div class="goal">' + (p.done ? '🏁' : '⭐') + '</div><div class="rail">' + dots +
+  return '<div class="track"><div class="goal">' + (p.done ? (medal || '🏁') : '⭐') + '</div><div class="rail">' + dots +
     '<div class="runner' + (p.done ? ' celebrate' : '') + '" style="bottom:' + pct + '%">' + runnerSvg(i) + '</div></div>' +
     '<div class="tname' + (p.id === myId ? ' me' : '') + '">' + escapeHtml(p.name) + '</div></div>';
 }
@@ -1500,8 +1593,10 @@ function renderTracks() {
   });
   const half = Math.ceil(ps.length / 2);
   const L = $('tracksL'), R = $('tracksR');
-  L.innerHTML = ps.slice(0, half).map((p, k) => trackHtml(p, k)).join('');
-  R.innerHTML = ps.slice(half).map((p, k) => trackHtml(p, half + k)).join('');
+  const medalOf = {};
+  ps.filter(p => p.done).sort((a, b) => a.timeMs - b.timeMs).forEach((p, r) => { medalOf[p.id] = MEDALS[r] || '🏁'; });
+  L.innerHTML = ps.slice(0, half).map((p, k) => trackHtml(p, k, medalOf[p.id])).join('');
+  R.innerHTML = ps.slice(half).map((p, k) => trackHtml(p, half + k, medalOf[p.id])).join('');
   L.classList.remove('hidden'); R.classList.remove('hidden');
   $('raceOthers').innerHTML = '';
 }
