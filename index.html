@@ -63,7 +63,7 @@
   #timer.penaltyFlash { color:#e05252; }
   #qProgress { text-align:center; font-size:14px; font-weight:bold; color:#5b7b99; }
   #qImgWrap { position:relative; text-align:center; margin:10px 0 4px; }
-  #qImg { width:230px; height:230px; object-fit:contain; background:#fff; border-radius:16px; }
+  #qImg { width:230px; height:230px; object-fit:contain; background:#fff; border-radius:16px; transition:opacity .12s; }
   #qImgWrap.shake { animation:shake .3s; }
   @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-9px)} 75%{transform:translateX(9px)} }
   #floater { position:absolute; left:50%; top:8px; transform:translateX(-50%); font-size:26px; font-weight:bold; color:#e05252; opacity:0; pointer-events:none; }
@@ -1344,6 +1344,7 @@ function startRun(opts) {
   $('tracksL').classList.add('hidden'); $('tracksR').classList.add('hidden');
   if (opts.mode === 'vs') lastProg = {};
   const questions = opts.pool ? buildQ(opts.pool, opts.seed, opts.count || 10) : buildQuestions(opts.seed);
+  questions.slice(0, 30).forEach(q => { const im = new Image(); im.src = imgOf(q.word); });
   race = { ...opts, questions, idx: 0, penaltyMs: 0, mistakes: 0, startAt: 0, finished: false };
   window.lastRunOpts = (opts.mode === 'solo' || (opts.mode || '').startsWith('learn')) ? opts : null;
   startCountdown(() => {
@@ -1373,7 +1374,11 @@ function renderQuestion() {
   const q = race.questions[race.idx];
   if (!race.timeLimitMs) $('qProgress').textContent = 'Q' + (race.idx + 1) + ' / ' + race.questions.length;
   renderMyLamps();
-  $('qImg').src = imgOf(q.word);
+  const qi = $('qImg');
+  qi.style.opacity = '0.12';
+  qi.onload = () => { qi.style.opacity = '1'; };
+  qi.src = imgOf(q.word);
+  if (qi.complete) qi.style.opacity = '1';
   const box = $('choices'); box.innerHTML = '';
   q.choices.forEach(w => {
     const b = document.createElement('button');
