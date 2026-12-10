@@ -67,6 +67,18 @@
   .lamp.on { background:#ffc93c; border-color:#e8a90c; box-shadow:0 0 7px #ffc93c; }
   .lampRow { display:flex; align-items:center; gap:6px; margin:5px 0; }
   .lampRow .nm { min-width:86px; font-size:13.5px; font-weight:bold; text-align:left; }
+  #stage { display:flex; gap:4px; align-items:stretch; }
+  #stageCenter { flex:1; min-width:0; }
+  .tracks { display:flex; gap:3px; }
+  .track { width:37px; display:flex; flex-direction:column; align-items:center; }
+  .track .goal { font-size:14px; line-height:1.1; }
+  .rail { position:relative; flex:1; width:23px; min-height:280px; background:#eef6fd; border:2px solid #cfe3f5; border-radius:999px; margin:2px 0; }
+  .rail .dot { position:absolute; left:50%; transform:translateX(-50%); width:5px; height:5px; border-radius:50%; background:#bcd4ea; }
+  .runner { position:absolute; left:50%; transform:translateX(-50%); width:32px; height:32px; transition:bottom .5s ease; z-index:2; }
+  .runner svg { width:100%; height:100%; display:block; animation:mozo .36s ease-in-out infinite; }
+  @keyframes mozo { 0%,100%{transform:rotate(-6deg)} 50%{transform:rotate(6deg) translateY(-2px)} }
+  .tname { font-size:10px; font-weight:bold; color:#23405c; max-width:42px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tname.me { background:#ffe9b8; border-radius:6px; padding:0 3px; }
   select.sel { font-size:16px; padding:9px; border-radius:10px; border:2px solid #b9cfe4; width:100%; margin:4px 0 8px; background:#fff; }
   .hidden { display:none !important; }
   #playedCount { text-align:center; font-size:12.5px; color:#7d99b5; margin-top:4px; }
@@ -133,7 +145,7 @@
 
     <div class="panel">
       <h2>③ ⚔️ オンライン対戦（2〜4人）</h2>
-      <p>友だちとタイム勝負。出題は<b>ランダム10問</b>（全員同じ問題）。答えるたびに上のランプが点くよ。部屋を作ってコードを伝えるか、コードで部屋に入ってください。</p>
+      <p>友だちとタイム勝負。出題は<b>ランダム10問</b>（全員同じ問題）。答えるたびに自分のキャラが上へ進むよ。部屋を作ってコードを伝えるか、コードで部屋に入ってください。</p>
       <button class="btn" id="createRoomBtn">部屋を作る</button>
       <div class="rowBtns">
         <input type="text" id="joinCode" class="codeInput" maxlength="3" inputmode="numeric" placeholder="123" style="flex:1;">
@@ -167,10 +179,16 @@
 
   <div id="racePanel" class="panel hidden">
     <div id="lamps"></div>
-    <div id="qProgress">Q1 / 10</div>
-    <div id="timer">0.00</div>
-    <div id="qImgWrap"><img id="qImg" alt="question"><div id="floater">+0.5s</div></div>
-    <div id="choices"></div>
+    <div id="stage">
+      <div id="tracksL" class="tracks hidden"></div>
+      <div id="stageCenter">
+        <div id="qProgress">Q1 / 10</div>
+        <div id="timer">0.00</div>
+        <div id="qImgWrap"><img id="qImg" alt="question"><div id="floater">+0.5s</div></div>
+        <div id="choices"></div>
+      </div>
+      <div id="tracksR" class="tracks hidden"></div>
+    </div>
     <div id="raceOthers"></div>
     <button class="btn gray" id="quitRaceBtn">やめる</button>
   </div>
@@ -1244,6 +1262,7 @@ function lampsHtml(prog, total, done) {
 }
 function renderMyLamps() {
   if (!race) { $('lamps').innerHTML = ''; return; }
+  if (race.mode === 'vs') { $('lamps').innerHTML = ''; return; }
   if (race.timeLimitMs) { $('lamps').innerHTML = '💡 正解ランプ：' + lampsHtml(Math.min(race.idx, 30), Math.min(Math.max(race.idx, 10), 30), false); return; }
   $('lamps').innerHTML = lampsHtml(race.idx, race.questions.length, false);
 }
@@ -1251,6 +1270,7 @@ function startRun(opts) {
   // opts: {mode:'solo'|'vs'|'tourney'|'learn-ta'|'learn-tl', seed, pool?, count?, timeLimitMs?, onProgress, onFinish}
   showPanel('racePanel');
   $('raceOthers').innerHTML = '';
+  $('tracksL').classList.add('hidden'); $('tracksR').classList.add('hidden');
   const questions = opts.pool ? buildQ(opts.pool, opts.seed, opts.count || 10) : buildQuestions(opts.seed);
   race = { ...opts, questions, idx: 0, penaltyMs: 0, mistakes: 0, startAt: 0, finished: false };
   window.lastRunOpts = (opts.mode === 'solo' || (opts.mode || '').startsWith('learn')) ? opts : null;
@@ -1390,9 +1410,7 @@ function renderVs() {
     $('lobbyPlayers').innerHTML = vsState.players.map(p => '<li>' + escapeHtml(p.name) + (p.id === vsState.hostId ? '<span class="tag">ホスト</span>' : '') + '</li>').join('');
     $('vsStartBtn').style.display = (vsState.hostId === myId && vsState.players.length >= 2) ? '' : 'none';
   } else if (vsState.phase === 'racing') {
-    const others = vsState.players.filter(p => p.id !== myId);
-    $('raceOthers').innerHTML = others.map(p =>
-      '<div class="lampRow"><div class="nm">' + escapeHtml(p.name) + '</div><div>' + lampsHtml(p.prog, 10, p.done) + (p.done ? ' ' + fmt(p.timeMs) + '秒' : '') + '</div></div>').join('');
+    renderTracks();
     const allDone = vsState.players.every(p => p.done);
     if (allDone && race && race.mode === 'vs' && race.finished) {
       const sorted = [...vsState.players].sort((a, b) => a.timeMs - b.timeMs);
@@ -1404,6 +1422,32 @@ function renderVs() {
   }
 }
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+const RUNNER_COLORS = ['#e05252', '#3f8fe0', '#43b04a', '#f2b705'];
+function runnerSvg(i) {
+  const c = RUNNER_COLORS[i % 4];
+  if (i % 4 === 0) return '<svg viewBox="0 0 40 40"><ellipse cx="13" cy="9" rx="4" ry="8" fill="' + c + '"/><ellipse cx="27" cy="9" rx="4" ry="8" fill="' + c + '"/><circle cx="20" cy="24" r="12" fill="' + c + '"/><ellipse cx="20" cy="28" rx="6" ry="5" fill="#fff"/><circle cx="16" cy="22" r="1.8" fill="#23405c"/><circle cx="24" cy="22" r="1.8" fill="#23405c"/><ellipse cx="20" cy="26" rx="2" ry="1.4" fill="#23405c" opacity=".35"/></svg>';
+  if (i % 4 === 1) return '<svg viewBox="0 0 40 40"><path d="M8 26 L2 32 L10 32 Z" fill="' + c + '"/><circle cx="21" cy="22" r="12" fill="' + c + '"/><ellipse cx="15" cy="25" rx="6" ry="4" fill="#fff" opacity=".55"/><polygon points="31,20 38,23 31,26" fill="#f2a007"/><circle cx="24" cy="19" r="1.8" fill="#23405c"/><path d="M17 8 q3 -4 6 0" stroke="' + c + '" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>';
+  if (i % 4 === 2) return '<svg viewBox="0 0 40 40"><circle cx="12" cy="12" r="5" fill="' + c + '"/><circle cx="28" cy="12" r="5" fill="' + c + '"/><circle cx="12" cy="12" r="2" fill="#fff"/><circle cx="28" cy="12" r="2" fill="#fff"/><circle cx="12" cy="12" r="1.1" fill="#23405c"/><circle cx="28" cy="12" r="1.1" fill="#23405c"/><circle cx="20" cy="25" r="13" fill="' + c + '"/><circle cx="15" cy="23" r="1.8" fill="#23405c"/><circle cx="25" cy="23" r="1.8" fill="#23405c"/><path d="M14 29 q6 4 12 0" stroke="#23405c" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
+  return '<svg viewBox="0 0 40 40"><path d="M20 6 v-4 M16 6 q-2 -3 -4 -3 M24 6 q2 -3 4 -3" stroke="#f2a007" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="20" cy="23" r="13" fill="' + c + '"/><polygon points="17,24 23,24 20,28" fill="#f27007"/><circle cx="15" cy="20" r="1.8" fill="#23405c"/><circle cx="25" cy="20" r="1.8" fill="#23405c"/><ellipse cx="11" cy="24" rx="2.4" ry="1.6" fill="#ffb3b3"/><ellipse cx="29" cy="24" rx="2.4" ry="1.6" fill="#ffb3b3"/></svg>';
+}
+function trackHtml(p, i) {
+  let dots = '';
+  for (let d = 0; d < 10; d++) dots += '<span class="dot" style="bottom:' + (7 + d * 9.6) + '%"></span>';
+  const pct = 2 + Math.min(p.prog || 0, 10) * 8.6;
+  return '<div class="track"><div class="goal">' + (p.done ? '🏁' : '⭐') + '</div><div class="rail">' + dots +
+    '<div class="runner" style="bottom:' + pct + '%">' + runnerSvg(i) + '</div></div>' +
+    '<div class="tname' + (p.id === myId ? ' me' : '') + '">' + escapeHtml(p.name) + '</div></div>';
+}
+function renderTracks() {
+  if (!vsState) return;
+  const ps = vsState.players;
+  const half = Math.ceil(ps.length / 2);
+  const L = $('tracksL'), R = $('tracksR');
+  L.innerHTML = ps.slice(0, half).map((p, k) => trackHtml(p, k)).join('');
+  R.innerHTML = ps.slice(half).map((p, k) => trackHtml(p, half + k)).join('');
+  L.classList.remove('hidden'); R.classList.remove('hidden');
+  $('raceOthers').innerHTML = '';
+}
 async function joinVsChannel(code) {
   if (vsChannel) { sb.removeChannel(vsChannel); vsChannel = null; }
   if (vsPoll) clearInterval(vsPoll);
