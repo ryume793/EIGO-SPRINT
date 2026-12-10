@@ -91,7 +91,7 @@
   #stageCenter { flex:1; min-width:0; }
   .tracks { display:flex; gap:3px; }
   .track { width:37px; display:flex; flex-direction:column; align-items:center; }
-  .track .goal { font-size:14px; line-height:1.1; }
+  .track .goal { font-size:19px; line-height:1.15; min-height:22px; }
   .rail { position:relative; flex:1; width:23px; min-height:280px; background:#eef6fd; border:2px solid #cfe3f5; border-radius:999px; margin:2px 0; }
   .rail .dot { position:absolute; left:50%; transform:translateX(-50%); width:5px; height:5px; border-radius:50%; background:#bcd4ea; }
   .runner { position:absolute; left:50%; transform:translateX(-50%); width:32px; height:32px; transition:bottom .5s ease; z-index:2; }
@@ -101,13 +101,17 @@
   #stage.compact .track { width:25px; }
   #stage.compact .rail { width:16px; }
   #stage.compact .runner { width:23px; height:23px; }
-  #stage.compact .track .goal { font-size:12px; }
+  #stage.compact .track .goal { font-size:16px; }
   #stage.compact .tname { font-size:9px; max-width:30px; }
   #stage.compact #qImg { width:196px; height:196px; }
   .tname.me { background:#ffe9b8; border-radius:6px; padding:0 3px; }
   .runner.celebrate svg { animation:celebrate .45s ease-in-out infinite; }
-  .goal.pop { animation:medalPop .55s ease-out; }
-  @keyframes medalPop { 0%{transform:scale(0) rotate(-40deg)} 55%{transform:scale(1.7) rotate(10deg)} 100%{transform:scale(1) rotate(0)} }
+  .goal.pop { animation:medalPop .6s ease-out; }
+  @keyframes medalPop { 0%{transform:scale(3.4) rotate(-28deg);opacity:0} 40%{transform:scale(.9) rotate(4deg);opacity:1} 62%{transform:scale(1.35) rotate(-3deg)} 100%{transform:scale(1) rotate(0)} }
+  #stage { position:relative; }
+  #medalStamp { position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); font-size:104px; pointer-events:none; opacity:0; z-index:5; filter:drop-shadow(0 6px 10px rgba(0,0,0,.25)); }
+  #medalStamp.show { animation:stampIn .95s ease-out forwards; }
+  @keyframes stampIn { 0%{opacity:0;transform:translate(-50%,-50%) scale(2.8) rotate(-24deg)} 32%{opacity:1;transform:translate(-50%,-50%) scale(.94) rotate(-7deg)} 48%{transform:translate(-50%,-50%) scale(1.12) rotate(-9deg)} 62%{transform:translate(-50%,-50%) scale(1) rotate(-8deg);opacity:1} 100%{opacity:0;transform:translate(-50%,-54%) scale(1) rotate(-8deg)} }
   @keyframes celebrate { 0%,100%{transform:translateY(0) rotate(-8deg) scale(1.15)} 50%{transform:translateY(-7px) rotate(8deg) scale(1.28)} }
   #resultChara { text-align:center; margin:4px 0 0; }
   #resultChara .big { display:inline-block; position:relative; margin-top:20px; }
@@ -226,7 +230,7 @@
 
   <div id="racePanel" class="panel hidden">
     <div id="lamps"></div>
-    <div id="stage">
+    <div id="stage"><div id="medalStamp"></div>
       <div id="tracksL" class="tracks hidden"></div>
       <div id="stageCenter">
         <div id="qProgress">Q1 / 10</div>
@@ -1253,7 +1257,8 @@ const GENRE_LABEL = { life: '🐾 生き物', food: '🍙 食べ物', daily: '�
 /* ---------- sound ---------- */
 let audioCtx = null, soundOn = localStorage.getItem('es_sound') !== '0';
 function updateSoundBtn() { $('soundBtn').textContent = soundOn ? '🔊' : '🔇'; }
-$('soundBtn').onclick = () => { soundOn = !soundOn; localStorage.setItem('es_sound', soundOn ? '1' : '0'); updateSoundBtn(); };
+$('soundBtn').onclick = () => { soundOn = !soundOn; localStorage.setItem('es_sound', soundOn ? '1' : '0'); updateSoundBtn(); if (soundOn && !$('homePanel').classList.contains('hidden')) bgmStart('title'); };
+document.addEventListener('pointerdown', () => { if (soundOn && !$('homePanel').classList.contains('hidden')) bgmStart('title'); });
 updateSoundBtn();
 function ac() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); return audioCtx; }
 function tone(freq, dur, type, vol, delay) {
@@ -1286,23 +1291,33 @@ function sndPun(mine) {
     o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.18);
   } catch (e) {}
 }
-let bgmTimer = null, bgmStep = 0;
-const BGM_MEL = [523,659,784,659, 880,784,659,523, 587,698,880,698, 784,659,523,0,
-                 523,659,784,659, 880,784,659,523, 587,494,587,392, 523,0,0,0];
-const BGM_BASS = [131,0,196,0, 175,0,196,0, 147,0,196,0, 131,0,196,0,
-                  131,0,196,0, 175,0,196,0, 147,0,196,0, 131,0,196,0];
-function bgmStart() {
-  bgmStop(); bgmStep = 0;
+let bgmTimer = null, bgmStep = 0, bgmKind = null;
+const BGM_RACE = { stepMs: 215,
+  mel: [523,659,784,659, 880,784,659,523, 587,698,880,698, 784,659,523,0,
+        523,659,784,659, 880,784,659,523, 587,494,587,392, 523,0,0,0],
+  bass: [131,0,196,0, 175,0,196,0, 147,0,196,0, 131,0,196,0,
+         131,0,196,0, 175,0,196,0, 147,0,196,0, 131,0,196,0],
+  melVol: 0.05, bassVol: 0.07, hat: true };
+const BGM_TITLE = { stepMs: 300,
+  mel: [659,784,1046,0, 880,784,659,0, 698,880,784,659, 587,0,0,0,
+        659,784,1046,0, 880,784,659,587, 523,0,659,0, 523,0,0,0],
+  bass: [131,0,0,0, 175,0,0,0, 147,0,196,0, 131,0,0,0,
+         131,0,0,0, 175,0,0,0, 147,0,196,0, 131,0,0,0],
+  melVol: 0.045, bassVol: 0.05, hat: false };
+function bgmStart(kind) {
+  if (bgmKind === kind && bgmTimer) return;
+  bgmStop(); bgmStep = 0; bgmKind = kind;
+  const P = kind === 'title' ? BGM_TITLE : BGM_RACE;
   bgmTimer = setInterval(() => {
     if (!soundOn) { bgmStep = (bgmStep + 1) % 32; return; }
-    const m = BGM_MEL[bgmStep], b = BGM_BASS[bgmStep];
-    if (m) tone(m, 0.16, 'triangle', 0.05);
-    if (b) tone(b, 0.18, 'sine', 0.07);
-    if (bgmStep % 2 === 1) tone(6000, 0.03, 'square', 0.008);
+    const m = P.mel[bgmStep], b = P.bass[bgmStep];
+    if (m) tone(m, 0.22, 'triangle', P.melVol);
+    if (b) tone(b, 0.3, 'sine', P.bassVol);
+    if (P.hat && bgmStep % 2 === 1) tone(6000, 0.03, 'square', 0.008);
     bgmStep = (bgmStep + 1) % 32;
-  }, 215);
+  }, P.stepMs);
 }
-function bgmStop() { if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } }
+function bgmStop() { if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } bgmKind = null; }
 function speak(en) { if (!soundOn) return; try { const u = new SpeechSynthesisUtterance(en); u.lang = 'en-US'; u.rate = 0.92; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
 
 /* ---------- play counter ---------- */
@@ -1347,6 +1362,7 @@ function renderMyLamps() {
 }
 function startRun(opts) {
   // opts: {mode:'solo'|'vs'|'tourney'|'learn-ta'|'learn-tl', seed, pool?, count?, timeLimitMs?, onProgress, onFinish}
+  bgmStop();
   showPanel('racePanel');
   $('raceOthers').innerHTML = '';
   $('tracksL').classList.add('hidden'); $('tracksR').classList.add('hidden');
@@ -1359,7 +1375,7 @@ function startRun(opts) {
     race.startAt = performance.now();
     race.timerId = setInterval(tickTimer, 47);
     renderQuestion();
-    if (opts.mode === 'vs' || opts.mode === 'survival') bgmStart();
+    if (opts.mode === 'vs' || opts.mode === 'survival') bgmStart('race');
   });
   $('qProgress').textContent = opts.timeLimitMs ? '⌛ 制限時間チャレンジ' : 'Q1 / ' + questions.length;
   $('timer').textContent = opts.timeLimitMs ? (opts.timeLimitMs / 1000).toFixed(0) : '0.00';
@@ -1460,9 +1476,10 @@ $('quitRaceBtn').onclick = () => {
   race = null;
   if (vsRoom) { leaveRoom(); }
   showPanel('homePanel');
+  bgmStart('title');
 };
 $('againBtn').onclick = () => { if (survNext) { startSurvival(survNext); return; } if (window.lastRunOpts) startRun({ ...window.lastRunOpts, seed: window.lastRunOpts.mode === 'solo' ? 'solo-' + jstDateStr() : 'learn-' + Date.now() }); else startRun({ mode: 'solo', seed: 'solo-' + jstDateStr() }); };
-$('homeBtn').onclick = () => { showPanel('homePanel'); refreshTourney(); };
+$('homeBtn').onclick = () => { showPanel('homePanel'); refreshTourney(); bgmStart('title'); };
 function updateBestLine() {
   const b = +(localStorage.getItem('es_best_' + jstDateStr()) || 0);
   $('bestLine').textContent = b ? '今日のあなたのベスト：' + fmt(b) + ' 秒' : '';
@@ -1529,8 +1546,10 @@ function renderSurvTracks() {
   const myMedal = surv.myDone && surv.cpuProg < 10 ? '🥇' : null;
   const cpuMedal = cpu.done && !surv.myDone ? '🥇' : null;
   $('tracksL').innerHTML = trackHtml(me, 0, myMedal, myMedal && !medalSeen.me);
+  if (myMedal && !medalSeen.me) showMedalStamp(myMedal);
   if (myMedal) medalSeen.me = true;
   $('tracksR').innerHTML = trackHtml(cpu, surv.cpuIdx, cpuMedal, cpuMedal && !medalSeen.cpu);
+  if (cpuMedal && !medalSeen.cpu) showMedalStamp(cpuMedal);
   if (cpuMedal) medalSeen.cpu = true;
   $('tracksL').classList.remove('hidden'); $('tracksR').classList.remove('hidden');
 }
@@ -1584,6 +1603,11 @@ function startSurvival(level) {
 }
 $('survBtn').onclick = () => startSurvival(1);
 updateSurvBest();
+function showMedalStamp(medal) {
+  const el = $('medalStamp');
+  el.textContent = medal;
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+}
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 const RUNNER_COLORS = ['#e05252', '#3f8fe0', '#43b04a', '#f2b705'];
 function runnerSvg(i) {
@@ -1618,7 +1642,7 @@ function renderTracks() {
   const medalOf = {}, popOf = {};
   ps.filter(p => p.done || (p.prog || 0) >= 10)
     .sort((a, b) => (a.done && b.done) ? a.timeMs - b.timeMs : (a.done ? -1 : (b.done ? 1 : goalOrder[a.id] - goalOrder[b.id])))
-    .forEach((p, r) => { medalOf[p.id] = MEDALS[r] || '🏁'; if (!medalSeen[p.id]) { popOf[p.id] = true; medalSeen[p.id] = true; } });
+    .forEach((p, r) => { medalOf[p.id] = MEDALS[r] || '🏁'; if (!medalSeen[p.id]) { popOf[p.id] = true; medalSeen[p.id] = true; showMedalStamp(medalOf[p.id]); } });
   L.innerHTML = ps.slice(0, half).map((p, k) => trackHtml(p, k, medalOf[p.id], popOf[p.id])).join('');
   R.innerHTML = ps.slice(half).map((p, k) => trackHtml(p, half + k, medalOf[p.id], popOf[p.id])).join('');
   L.classList.remove('hidden'); R.classList.remove('hidden');
