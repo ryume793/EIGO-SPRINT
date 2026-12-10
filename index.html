@@ -98,6 +98,12 @@
   .runner svg { width:100%; height:100%; display:block; animation:mozo .36s ease-in-out infinite; }
   @keyframes mozo { 0%,100%{transform:rotate(-6deg)} 50%{transform:rotate(6deg) translateY(-2px)} }
   .tname { font-size:10px; font-weight:bold; color:#23405c; max-width:42px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #stage.compact .track { width:25px; }
+  #stage.compact .rail { width:16px; }
+  #stage.compact .runner { width:23px; height:23px; }
+  #stage.compact .track .goal { font-size:12px; }
+  #stage.compact .tname { font-size:9px; max-width:30px; }
+  #stage.compact #qImg { width:196px; height:196px; }
   .tname.me { background:#ffe9b8; border-radius:6px; padding:0 3px; }
   .runner.celebrate svg { animation:celebrate .45s ease-in-out infinite; }
   .goal.pop { animation:medalPop .55s ease-out; }
@@ -1535,6 +1541,7 @@ function startSurvival(level) {
   const baseMs = Math.max(1050, 2900 - (level - 1) * 180);
   surv = { level, cpuIdx, cpuProg: 0, myDone: false, timer: null, nextAt: 0 };
   medalSeen = {};
+  $('stage').classList.remove('compact');
   startRun({ mode: 'survival', seed: 'surv-' + Date.now(), pool: WORDS, count: 10,
     onProgress: () => { sndPun(true); renderSurvTracks(); },
     onFinish: total => {
@@ -1600,6 +1607,7 @@ let lastProg = {}, goalOrder = {}, medalSeen = {};
 function renderTracks() {
   if (!vsState) return;
   const ps = vsState.players;
+  $('stage').classList.toggle('compact', ps.length >= 3);
   ps.forEach(p => {
     if (lastProg[p.id] !== undefined && (p.prog || 0) > lastProg[p.id]) sndPun(p.id === myId);
     lastProg[p.id] = p.prog || 0;
