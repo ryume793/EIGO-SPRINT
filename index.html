@@ -196,6 +196,7 @@
         <button class="btn" id="joinRoomBtn" style="flex:1;">部屋に入る</button>
       </div>
       <p class="small" id="roomMsg"></p>
+      <p class="small">部屋を作ると招待リンクができます。部屋は15分間使われないと期限切れになります。</p>
     </div>
 
     <div class="panel mPurple">
@@ -229,14 +230,31 @@
 
   </div>
 
+  <div id="invitePanel" class="panel mVs hidden">
+    <h2 id="inviteTitle">招待された部屋</h2>
+    <p>部屋番号：<b id="inviteCode"></b></p>
+    <p class="small" id="inviteStatus">部屋を確認しています…</p>
+    <label class="small">あなたの名前</label>
+    <input type="text" id="inviteNameInput" maxlength="12" placeholder="なまえ">
+    <button class="btn red" id="inviteJoinBtn">この部屋に入る</button>
+    <p class="small" id="inviteMsg"></p>
+    <button class="btn gray" id="inviteCancelBtn">トップへ戻る</button>
+  </div>
+
   <div id="lobbyPanel" class="panel hidden">
-    <h2>部屋コード：<span id="lobbyCode"></span></h2>
-    <p class="small">このコードを伝えるか、招待リンクを送ってください。全員そろったらホストがスタート！</p>
+    <h2 id="lobbyTitle">部屋</h2>
+    <p class="center" style="margin:2px 0;">部屋番号<br><span id="lobbyCode" style="font-size:40px;font-weight:bold;letter-spacing:6px;color:#c73e3e;"></span></p>
+    <p class="small">招待リンクを送るか、部屋番号を伝えてください。全員そろったらホストがスタート！</p>
+    <p class="small" id="lobbyInviteLink" style="word-break:break-all;background:#f0f8ff;border:2px solid #cfe8fb;border-radius:10px;padding:8px 10px;"></p>
+    <div class="rowBtns">
+      <button class="btn" id="shareRoomBtn" style="flex:1;">📤 招待リンクを送る</button>
+      <button class="btn gray" id="copyRoomBtn" style="flex:1;">🔗 リンクをコピー</button>
+    </div>
     <ul class="plist" id="lobbyPlayers"></ul>
-    <button class="btn" id="shareRoomBtn">📤 招待リンクを送る</button>
     <button class="btn green" id="vsStartBtn">▶ レーススタート（ホスト）</button>
     <p class="small center" id="lobbyWait" style="display:none">ホストがスタートするのを待ってね…</p>
     <button class="btn gray" id="leaveRoomBtn">部屋を出る</button>
+    <p class="small">部屋は15分間だれも使わないと期限切れになります（待機中・対戦中は自動で延長されます）。</p>
   </div>
 
   <div id="racePanel" class="panel hidden">
@@ -1344,9 +1362,7 @@ function speak(en) { if (!soundOn) return; try { const u = new SpeechSynthesisUt
 /* ================= race engine ================= */
 let race = null; // {questions, idx, startAt, penaltyMs, timerId, mode, onProgress, onFinish, finished}
 function showPanel(id) {
-  ['homePanel', 'lobbyPanel', 'racePanel', 'resultPanel'].forEach(p => $(p).classList.toggle('hidden', p !== id));
-  if (!id) ['lobbyPanel', 'racePanel', 'resultPanel'].forEach(p => $(p).classList.add('hidden'));
-  if (id === 'homePanel') $('homePanel').classList.remove('hidden');
+  ['homePanel', 'invitePanel', 'lobbyPanel', 'racePanel', 'resultPanel'].forEach(p => $(p).classList.toggle('hidden', p !== id));
 }
 function imgOf(w) { return 'img/' + (w[2] || w[0]) + '.png'; }
 function fmt(ms) { return (ms / 1000).toFixed(2); }
@@ -1472,25 +1488,36 @@ function finishRun() {
   }
 }
 let survNext = null;
+let vsResultMode = false; // true while the result screen belongs to an online room (rematch / leave)
 function showResult(total, detail, rankingHtml) {
   showPanel('resultPanel');
   $('resultChara').innerHTML = '';
   survNext = null;
+  vsResultMode = false;
   $('againBtn').textContent = 'もう一度（ひとり）';
+  $('homeBtn').textContent = 'トップへ';
   $('resultTime').textContent = fmt(total) + ' 秒';
   $('resultDetail').textContent = detail || '';
   $('resultRanking').innerHTML = rankingHtml || '';
 }
-$('quitRaceBtn').onclick = () => {
+$('quitRaceBtn').onclick = async () => {
   if (race && race.timerId) clearInterval(race.timerId);
   bgmStop(); stopSurvival();
   race = null;
-  if (vsRoom) { leaveRoom(); }
+  if (vsRoom) { await leaveRoom(); } // actually remove myself from the room, not just locally
   showPanel('homePanel');
   bgmStart('title');
 };
-$('againBtn').onclick = () => { if (survNext) { startSurvival(survNext); return; } if (window.lastRunOpts) startRun({ ...window.lastRunOpts, seed: window.lastRunOpts.mode === 'solo' ? 'solo-' + jstDateStr() : 'learn-' + Date.now() }); else startRun({ mode: 'solo', seed: 'solo-' + jstDateStr() }); };
-$('homeBtn').onclick = () => { showPanel('homePanel'); refreshTourney(); bgmStart('title'); };
+$('againBtn').onclick = () => {
+  if (vsResultMode && vsRoom) { rematchVs(); return; }
+  if (survNext) { startSurvival(survNext); return; }
+  if (window.lastRunOpts) startRun({ ...window.lastRunOpts, seed: window.lastRunOpts.mode === 'solo' ? 'solo-' + jstDateStr() : 'learn-' + Date.now() }); else startRun({ mode: 'solo', seed: 'solo-' + jstDateStr() });
+};
+$('homeBtn').onclick = async () => {
+  if (vsResultMode && vsRoom) { await leaveRoom(); } // 退室: remove myself from the room
+  vsResultMode = false;
+  showPanel('homePanel'); refreshTourney(); bgmStart('title');
+};
 function updateBestLine() {
   const b = +(localStorage.getItem('es_best_' + jstDateStr()) || 0);
   $('bestLine').textContent = b ? '今日のあなたのベスト：' + fmt(b) + ' 秒' : '';
@@ -1515,21 +1542,136 @@ $('learnBtn').onclick = () => {
   }
 };
 
-/* ================= versus rooms ================= */
-let vsRoom = null, vsChannel = null, vsPoll = null, vsState = null;
-async function saveVs(state) {
-  vsState = state;
-  await sb.from('eng_rooms').update({ state, updated_at: new Date().toISOString() }).eq('code', vsRoom);
-  renderVs();
+/* ================= versus rooms =================
+   Unified room flow:
+   create -> lobby (code + invite link ?room=123&host=名前, creator already inside)
+   -> host starts -> race -> result: rematch (back to lobby) or leave (removed from room).
+   Joining by code alone works the same as via the invite link.
+   Rooms expire after 15 minutes without any activity (eng_rooms.updated_at;
+   waiting/racing clients heartbeat it). Expired/closed rooms are refused on
+   join and are overwritten/reused when a newly created code collides. */
+/* room-helpers:start (pure functions, also exercised by the simulation test) */
+const ROOM_TTL_MS = 15 * 60 * 1000;
+const ROOM_MAX_PLAYERS = 4;
+function roomUpdatedMs(row) {
+  if (!row) return 0;
+  const col = Date.parse(row.updated_at || '');
+  const st = row.state && typeof row.state.ts === 'number' ? row.state.ts : 0;
+  return Math.max(isFinite(col) ? col : 0, st);
+}
+function isRoomExpired(row, nowMs) {
+  const t = roomUpdatedMs(row);
+  return !t || (nowMs - t) >= ROOM_TTL_MS;
+}
+function isRoomClosed(row) {
+  return !row || !row.state || row.state.phase === 'closed' ||
+    !Array.isArray(row.state.players) || row.state.players.length === 0;
+}
+function joinDecision(row, playerId, nowMs) {
+  if (!row || !row.state) return 'notfound';
+  if (isRoomClosed(row) || isRoomExpired(row, nowMs)) return 'expired';
+  const s = row.state;
+  const me = s.players.find(p => p.id === playerId);
+  // Already inside: never report 満員/レース中 to a member coming back
+  // (e.g. tapping their own invite link in a full lobby).
+  if (me && s.phase === 'lobby') return 'rejoin';
+  if (me && s.phase === 'racing') return me.done ? 'rejoin-done' : 'rejoin-racing';
+  if (s.phase !== 'lobby') return 'racing';
+  if (s.players.length >= ROOM_MAX_PLAYERS) return 'full';
+  return 'join';
+}
+function createCollisionAction(row, nowMs) {
+  return (isRoomClosed(row) || isRoomExpired(row, nowMs)) ? 'reuse' : 'retry';
+}
+function parseInvite(search) {
+  const q = new URLSearchParams(search || '');
+  const room = q.get('room');
+  if (!room || !/^\d{3}$/.test(room)) return null;
+  return { room, host: (q.get('host') || '').slice(0, 12) };
+}
+function buildInviteUrl(origin, path, code, host) {
+  return origin + path + '?room=' + code + (host ? '&host=' + encodeURIComponent(host) : '');
+}
+function hostNameOf(state) {
+  if (!state) return '';
+  if (state.hostName) return state.hostName;
+  const players = state.players || [];
+  const h = players.find(p => p.id === state.hostId) || players[0];
+  return h ? h.name : '';
+}
+function effHostIdOf(state) {
+  const players = (state && state.players) || [];
+  return players.some(p => p.id === state.hostId) ? state.hostId : (players[0] && players[0].id);
+}
+function cloneState(state) { return JSON.parse(JSON.stringify(state)); }
+function applyLeave(state, playerId) {
+  const s = cloneState(state);
+  s.players = (s.players || []).filter(p => p.id !== playerId);
+  if (!s.players.length) { s.phase = 'closed'; s.ts = 0; return s; }
+  if (s.hostId === playerId) { s.hostId = s.players[0].id; s.hostName = s.players[0].name; }
+  return s;
+}
+function resetPlayers(s) { s.players.forEach(p => { p.prog = 0; p.done = false; p.timeMs = null; }); return s; }
+function applyStart(state) { const s = cloneState(state); s.phase = 'racing'; return resetPlayers(s); }
+function applyRematch(state, seed) {
+  const s = cloneState(state);
+  s.phase = 'lobby'; s.round = (s.round || 1) + 1; s.seed = seed;
+  return resetPlayers(s);
+}
+function newRoomSeed() { return 'vsr-' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
+/* room-helpers:end */
+
+let vsRoom = null, vsChannel = null, vsPoll = null, vsHeartbeat = null, vsState = null;
+let vsResultRound = null, vsBusy = false, vsWriteChain = Promise.resolve();
+
+async function fetchRoomRow(code) {
+  const { data } = await sb.from('eng_rooms').select('state,updated_at').eq('code', code).maybeSingle();
+  return data || null;
+}
+// Optimistic-lock write: only succeeds if updated_at is still the value we
+// read, so simultaneous join/leave/start/rematch/progress writes retry on a
+// fresh state instead of clobbering each other.
+async function updateRoomLocked(code, row, state, updatedAtIso) {
+  let q = sb.from('eng_rooms').update({ state, updated_at: updatedAtIso || new Date().toISOString() }).eq('code', code);
+  q = row && row.updated_at ? q.eq('updated_at', row.updated_at) : q.is('updated_at', null);
+  const { data, error } = await q.select('code');
+  return !error && !!data && data.length > 0;
+}
+async function saveVs(state, code, expectedRow) {
+  code = code || vsRoom;
+  if (!code) return false;
+  state.ts = Date.now();
+  if (expectedRow) {
+    if (!(await updateRoomLocked(code, expectedRow, state))) return false;
+  } else {
+    await sb.from('eng_rooms').update({ state, updated_at: new Date().toISOString() }).eq('code', code);
+  }
+  if (vsRoom === code) { vsState = state; renderVs(); }
+  return true;
+}
+function detachVs(msg) {
+  if (vsPoll) { clearInterval(vsPoll); vsPoll = null; }
+  if (vsHeartbeat) { clearInterval(vsHeartbeat); vsHeartbeat = null; }
+  if (vsChannel) { sb.removeChannel(vsChannel); vsChannel = null; }
+  vsRoom = null; vsState = null; vsResultRound = null; vsResultMode = false;
+  if (race && race.mode === 'vs') { if (race.timerId) clearInterval(race.timerId); race = null; bgmStop(); }
+  if (msg) { showPanel('homePanel'); $('roomMsg').textContent = msg; }
 }
 function renderVs() {
-  if (!vsState) return;
+  if (!vsState || !vsRoom) return;
   if (vsState.phase === 'lobby') {
+    if (race && race.mode === 'vs') race = null; // back in the lobby (e.g. rematch)
+    vsResultMode = false;
     showPanel('lobbyPanel');
+    const hostName = hostNameOf(vsState);
+    $('lobbyTitle').textContent = hostName ? hostName + 'さんの部屋' : '部屋';
     $('lobbyCode').textContent = vsRoom;
-    const hostPresent = vsState.players.some(p => p.id === vsState.hostId);
-    const effHostId = hostPresent ? vsState.hostId : (vsState.players[0] && vsState.players[0].id);
-    $('lobbyPlayers').innerHTML = vsState.players.map(p => '<li>' + escapeHtml(p.name) + (p.id === effHostId ? '<span class="tag">ホスト</span>' : '') + '</li>').join('');
+    $('lobbyInviteLink').textContent = buildInviteUrl(location.origin, location.pathname, vsRoom, hostName);
+    const effHostId = effHostIdOf(vsState);
+    $('lobbyPlayers').innerHTML = vsState.players.map(p =>
+      '<li>' + escapeHtml(p.name) +
+      (p.id === effHostId ? '<span class="tag">ホスト</span>' : '') +
+      (p.id === myId ? '<span class="tag open">あなた</span>' : '') + '</li>').join('');
     const iAmHost = effHostId === myId;
     const sBtn = $('vsStartBtn');
     sBtn.style.display = iAmHost ? '' : 'none';
@@ -1538,18 +1680,32 @@ function renderVs() {
     $('lobbyWait').style.display = iAmHost ? 'none' : '';
   } else if (vsState.phase === 'racing') {
     renderTracks();
-    const allDone = vsState.players.every(p => p.done);
-    if (allDone && race && race.mode === 'vs' && race.finished) {
+    const me = vsState.players.find(p => p.id === myId);
+    const allDone = vsState.players.length > 0 && vsState.players.every(p => p.done);
+    const round = vsState.round || 1;
+    if (allDone && me && me.done && vsResultRound !== round) {
+      vsResultRound = round; // show once per round, not on every poll
       const sorted = [...vsState.players].sort((a, b) => a.timeMs - b.timeMs);
       const rank = sorted.findIndex(p => p.id === myId) + 1;
-      const me = vsState.players.find(p => p.id === myId);
       showResult(me.timeMs, vsState.players.length + '人中 ' + rank + ' 位！',
         sorted.map((p, i) => '<p class="rank">' + (i + 1) + '位　' + escapeHtml(p.name) + '　' + fmt(p.timeMs) + '秒</p>').join(''));
+      vsResultMode = true;
+      $('againBtn').textContent = '🔁 再戦する（待機画面へ）';
+      $('homeBtn').textContent = '退室してトップへ';
       const winner = sorted[0];
       $('resultChara').innerHTML = '<div class="big"><span class="crown">👑</span>' +
         runnerSvg(vsState.players.indexOf(winner)) + '</div>' +
         '<div class="winName">' + escapeHtml(winner.name) + (winner.id === myId ? ' 優勝！🎉' : ' の勝ち！') + '</div>';
+    } else if (me && me.done && !allDone && (!race || race.finished)) {
+      // I finished (or came back after finishing): wait for the others.
+      showPanel('racePanel');
+      renderTracks();
+      $('qProgress').textContent = '🏁 ゴール！みんなのゴールを待ってね…';
+      $('timer').textContent = fmt(me.timeMs || 0);
+      $('choices').innerHTML = '';
     }
+  } else if (vsState.phase === 'closed') {
+    detachVs('その部屋は終了しました。');
   }
 }
 let surv = null;
@@ -1669,96 +1825,289 @@ function renderTracks() {
 async function joinVsChannel(code) {
   if (vsChannel) { sb.removeChannel(vsChannel); vsChannel = null; }
   if (vsPoll) clearInterval(vsPoll);
+  if (vsHeartbeat) clearInterval(vsHeartbeat);
   vsChannel = sb.channel('eng-room-' + code)
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'eng_rooms', filter: 'code=eq.' + code }, async () => { await fetchVs(); })
     .subscribe();
   vsPoll = setInterval(fetchVs, 3000);
+  // Heartbeat: while anyone is waiting/racing/in the result-rematch flow,
+  // keep updated_at fresh so the room does not expire under them.
+  const beat = async () => {
+    if (vsRoom !== code) return;
+    try { await sb.from('eng_rooms').update({ updated_at: new Date().toISOString() }).eq('code', code); } catch (e) {}
+  };
+  beat();
+  vsHeartbeat = setInterval(beat, 60000);
 }
 async function fetchVs() {
-  if (!vsRoom) return;
-  const { data } = await sb.from('eng_rooms').select('state').eq('code', vsRoom).single();
-  if (!data) return;
+  const code = vsRoom;
+  if (!code) return;
+  const row = await fetchRoomRow(code);
+  if (vsRoom !== code) return; // left / switched rooms while fetching
+  if (!row || !row.state) { detachVs('その部屋は終了しました。'); return; }
+  // The code was recycled for a new room after this one expired.
+  if (vsState && vsState.roomId && row.state.roomId && row.state.roomId !== vsState.roomId) {
+    detachVs('その部屋は期限切れで終了しました。新しい部屋を作ってください。'); return;
+  }
+  const me = (row.state.players || []).find(p => p.id === myId);
+  if (!me) { detachVs('その部屋は終了しました。'); return; }
   const prevPhase = vsState ? vsState.phase : null;
-  vsState = data.state;
-  if (vsState.phase === 'racing' && prevPhase === 'lobby' && (!race || race.mode !== 'vs')) {
-    startRun({ mode: 'vs', seed: vsState.seed || ('vs-' + vsRoom + '-' + vsState.date), pool: WORDS, count: 10,
-      onProgress: prog => updateMyVs({ prog }),
-      onFinish: total => updateMyVs({ prog: 10, done: true, timeMs: total }) });
+  vsState = row.state;
+  if (vsState.phase === 'racing' && prevPhase === 'lobby' && !me.done && !(race && race.mode === 'vs' && !race.finished)) {
+    startVsRace();
   }
   renderVs();
 }
-async function updateMyVs(patch) {
-  if (!vsState) return;
-  const s = JSON.parse(JSON.stringify(vsState));
-  const me = s.players.find(p => p.id === myId);
-  if (!me) return;
-  Object.assign(me, patch);
-  await saveVs(s);
-}
-$('createRoomBtn').onclick = async () => {
-  localStorage.setItem('es_name', myName());
-  const state = { v: 2, phase: 'lobby', hostId: myId, date: jstDateStr(), seed: 'vsr-' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), players: [{ id: myId, name: myName(), prog: 0, done: false, timeMs: null }] };
-  let code = null;
-  for (let i = 0; i < 8 && !code; i++) {
-    const c = String(100 + Math.floor(Math.random() * 900));
-    const { error } = await sb.from('eng_rooms').insert({ code: c, state });
-    if (!error) code = c;
-  }
-  if (!code) { $('roomMsg').textContent = '部屋を作れませんでした。もう一度お試しください。'; return; }
-  vsRoom = code; vsState = state;
-  await joinVsChannel(code);
-  renderVs();
-};
-$('joinRoomBtn').onclick = async () => {
-  localStorage.setItem('es_name', myName());
-  const code = ($('joinCode').value || '').trim().toUpperCase();
-  if (!/^\d{3}$/.test(code)) { $('roomMsg').textContent = '3桁の数字を入れてください。'; return; }
-  const { data } = await sb.from('eng_rooms').select('state').eq('code', code).single();
-  if (!data) { $('roomMsg').textContent = 'その部屋は見つかりませんでした。'; return; }
-  const s = data.state;
-  if (s.phase !== 'lobby') { $('roomMsg').textContent = 'その部屋はもうレース中です。'; return; }
-  if (s.players.length >= 4) { $('roomMsg').textContent = 'その部屋は満員です。'; return; }
-  if (!s.players.some(p => p.id === myId)) { s.players.push({ id: myId, name: myName(), prog: 0, done: false, timeMs: null }); }
-  vsRoom = code;
-  await sb.from('eng_rooms').update({ state: s, updated_at: new Date().toISOString() }).eq('code', code);
-  vsState = s;
-  await joinVsChannel(code);
-  renderVs();
-};
-$('vsStartBtn').onclick = async () => {
-  if (!vsState) return;
-  const s = JSON.parse(JSON.stringify(vsState));
-  s.phase = 'racing';
-  if (!s.seed) s.seed = 'vsr-' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
-  await saveVs(s);
-  startRun({ mode: 'vs', seed: s.seed, pool: WORDS, count: 10,
+function startVsRace() {
+  if (!vsState || (race && race.mode === 'vs' && !race.finished)) return;
+  vsResultMode = false;
+  startRun({ mode: 'vs', seed: vsState.seed || ('vs-' + vsRoom + '-' + vsState.date), pool: WORDS, count: 10,
     onProgress: prog => updateMyVs({ prog }),
     onFinish: total => updateMyVs({ prog: 10, done: true, timeMs: total }) });
-};
-async function leaveRoom() {
-  if (vsPoll) clearInterval(vsPoll);
-  if (vsChannel) { sb.removeChannel(vsChannel); vsChannel = null; }
-  vsRoom = null; vsState = null;
+  renderTracks();
 }
-$('leaveRoomBtn').onclick = async () => { await leaveRoom(); showPanel('homePanel'); };
+function updateMyVs(patch) {
+  const code = vsRoom;
+  if (!code) return Promise.resolve();
+  // Serialize my writes and always patch a fresh copy, so simultaneous
+  // progress updates from other players are not clobbered by a stale state.
+  vsWriteChain = vsWriteChain.then(async () => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (vsRoom !== code) return;
+      const row = await fetchRoomRow(code);
+      if (!row || vsRoom !== code || row.state.phase !== 'racing') return;
+      if (vsState && vsState.roomId && row.state.roomId !== vsState.roomId) return;
+      const s = cloneState(row.state);
+      const me = s.players.find(p => p.id === myId);
+      if (!me) return;
+      Object.assign(me, patch);
+      if (await saveVs(s, code, row)) return;
+    }
+  }).catch(() => {});
+  return vsWriteChain;
+}
+$('createRoomBtn').onclick = async () => {
+  if (vsBusy) return;
+  vsBusy = true; $('createRoomBtn').disabled = true;
+  try {
+    localStorage.setItem('es_name', myName());
+    if (vsRoom) await leaveRoom(); // never leave a ghost room behind
+    const state = { v: 3, roomId: 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
+      phase: 'lobby', hostId: myId, hostName: myName(), date: jstDateStr(), seed: newRoomSeed(), round: 1, ts: Date.now(),
+      players: [{ id: myId, name: myName(), prog: 0, done: false, timeMs: null }] };
+    let code = null;
+    for (let i = 0; i < 24 && !code; i++) {
+      const c = String(100 + Math.floor(Math.random() * 900));
+      state.ts = Date.now();
+      const nowIso = new Date().toISOString();
+      const { error } = await sb.from('eng_rooms').insert({ code: c, state, updated_at: nowIso });
+      if (!error) { code = c; break; }
+      // Code collision: reuse the room only if it is expired/closed.
+      const row = await fetchRoomRow(c);
+      if (createCollisionAction(row, Date.now()) !== 'reuse') continue;
+      let q = sb.from('eng_rooms').update({ state, updated_at: nowIso }).eq('code', c);
+      q = row && row.updated_at ? q.eq('updated_at', row.updated_at) : q.is('updated_at', null);
+      const { data: upd, error: uerr } = await q.select('code');
+      if (!uerr && upd && upd.length) code = c; // optimistic lock: nobody else reused it first
+    }
+    if (!code) { $('roomMsg').textContent = '部屋を作れませんでした。もう一度お試しください。'; return; }
+    vsRoom = code; vsState = state; vsResultRound = null;
+    $('roomMsg').textContent = '';
+    await joinVsChannel(code);
+    renderVs();
+  } finally { vsBusy = false; $('createRoomBtn').disabled = false; }
+};
+const JOIN_FAIL_MSG = {
+  notfound: 'その部屋は見つかりませんでした。',
+  expired: 'その部屋は期限切れです（15分間使われなかったため終了しました）。新しい部屋を作ってください。',
+  racing: 'その部屋はもうレース中です。レースが終わったら、もう一度入ってください。',
+  full: 'その部屋は満員です（4人まで）。'
+};
+async function joinRoomByCode(code) {
+  if (vsBusy) return { ok: false, msg: '処理中です。少し待ってください。' };
+  vsBusy = true;
+  try {
+    localStorage.setItem('es_name', myName());
+    if (vsRoom && vsRoom !== code) await leaveRoom();
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const row = await fetchRoomRow(code);
+      const decision = joinDecision(row, myId, Date.now());
+      if (JOIN_FAIL_MSG[decision]) return { ok: false, msg: JOIN_FAIL_MSG[decision] };
+      if (decision === 'rejoin-done') {
+        vsRoom = code; vsState = row.state;
+        await joinVsChannel(code);
+        renderVs();
+        return { ok: true };
+      }
+      const s = cloneState(row.state);
+      const me = s.players.find(p => p.id === myId);
+      if (me) {
+        me.name = myName();
+        if (decision === 'rejoin-racing') { me.prog = 0; me.done = false; me.timeMs = null; }
+      } else {
+        s.players.push({ id: myId, name: myName(), prog: 0, done: false, timeMs: null });
+      }
+      s.ts = Date.now();
+      if (!(await updateRoomLocked(code, row, s))) continue; // changed under us; re-decide on fresh state
+      // Verify: a simultaneous join/leave may have overwritten my entry.
+      const chk = await fetchRoomRow(code);
+      if (chk && chk.state.players.some(p => p.id === myId) &&
+          (!s.roomId || chk.state.roomId === s.roomId)) {
+        vsRoom = code; vsState = chk.state;
+        await joinVsChannel(code);
+        if (decision === 'rejoin-racing') startVsRace(); else renderVs();
+        return { ok: true };
+      }
+    }
+    return { ok: false, msg: '入室できませんでした。もう一度お試しください。' };
+  } finally { vsBusy = false; }
+}
+$('joinRoomBtn').onclick = async () => {
+  const code = ($('joinCode').value || '').trim();
+  if (!/^\d{3}$/.test(code)) { $('roomMsg').textContent = '3桁の数字を入れてください。'; return; }
+  $('joinRoomBtn').disabled = true;
+  $('roomMsg').textContent = '入室しています…';
+  const res = await joinRoomByCode(code);
+  $('joinRoomBtn').disabled = false;
+  $('roomMsg').textContent = res.ok ? '' : res.msg;
+  if (res.ok) clearInviteQuery();
+};
+$('vsStartBtn').onclick = async () => {
+  if (!vsRoom || vsBusy) return;
+  vsBusy = true;
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const row = await fetchRoomRow(vsRoom);
+      if (!row || row.state.phase !== 'lobby' || row.state.players.length < 2 || effHostIdOf(row.state) !== myId) {
+        await fetchVs(); return;
+      }
+      const s = applyStart(row.state);
+      if (!s.seed) s.seed = newRoomSeed();
+      if (await saveVs(s, vsRoom, row)) { startVsRace(); return; }
+      // Someone joined/left at the same moment; retry including them.
+    }
+    await fetchVs();
+  } finally { vsBusy = false; }
+};
+async function rematchVs() {
+  if (!vsRoom || vsBusy) return;
+  vsBusy = true;
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const row = await fetchRoomRow(vsRoom);
+      if (!row) { detachVs('その部屋は終了しました。'); return; }
+      if (row.state.phase === 'lobby') { vsState = row.state; renderVs(); return; } // someone already rematched
+      if (row.state.phase !== 'racing' || !row.state.players.every(p => p.done)) { await fetchVs(); return; }
+      vsResultRound = null;
+      if (await saveVs(applyRematch(row.state, newRoomSeed()), vsRoom, row)) return; // back to the lobby, same members
+    }
+    await fetchVs();
+  } finally { vsBusy = false; }
+}
+async function leaveRoom() {
+  const code = vsRoom;
+  if (!code) return;
+  const roomId = vsState && vsState.roomId;
+  detachVs(null); // stop poll/heartbeat first so we cannot revive the room
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const row = await fetchRoomRow(code);
+    if (!row) return;
+    if (roomId && row.state.roomId && row.state.roomId !== roomId) return; // recycled; not my room anymore
+    if (!(row.state.players || []).some(p => p.id === myId)) return;
+    const s = applyLeave(row.state, myId);
+    const closed = s.phase === 'closed';
+    if (!closed) s.ts = Date.now();
+    // An emptied room is closed and backdated so it is immediately expired
+    // and its code can be reused, instead of lingering as a ghost room.
+    const updatedAt = closed ? new Date(Date.now() - ROOM_TTL_MS - 60000).toISOString() : new Date().toISOString();
+    if (!(await updateRoomLocked(code, row, s, updatedAt))) continue; // changed under us; retry fresh
+    const chk = await fetchRoomRow(code);
+    if (!chk || !(chk.state.players || []).some(p => p.id === myId)) return;
+    // A simultaneous write clobbered my removal; retry on the fresh state.
+  }
+}
+$('leaveRoomBtn').onclick = async () => { await leaveRoom(); showPanel('homePanel'); refreshTourney(); bgmStart('title'); };
+function currentInviteUrl() {
+  return buildInviteUrl(location.origin, location.pathname, vsRoom, hostNameOf(vsState));
+}
 $('shareRoomBtn').onclick = async () => {
   if (!vsRoom) return;
-  const url = location.origin + location.pathname + '?room=' + vsRoom;
-  const text = 'EIGO SPRINTで対戦しよう！タップで部屋に入れるよ（部屋番号' + vsRoom + '）';
+  const url = currentInviteUrl();
+  const host = hostNameOf(vsState);
+  const text = 'EIGO SPRINTで対戦しよう！' + (host ? host + 'さんの部屋' : '部屋') + '（部屋番号' + vsRoom + '）タップで入れるよ';
   if (navigator.share) { try { await navigator.share({ title: 'EIGO SPRINT', text, url }); } catch (e) {} }
   else {
     try { await navigator.clipboard.writeText(text + '\n' + url); alert('招待リンクをコピーしました！LINEなどに貼って送ってね'); }
     catch (e) { prompt('このリンクをコピーして送ってね', url); }
   }
 };
-(function () {
-  const m = location.search.match(/[?&]room=(\d{3})/);
-  if (m) {
-    $('joinCode').value = m[1];
-    history.replaceState(null, '', location.pathname);
-    $('joinRoomBtn').click();
+$('copyRoomBtn').onclick = async () => {
+  if (!vsRoom) return;
+  const url = currentInviteUrl();
+  try { await navigator.clipboard.writeText(url); $('copyRoomBtn').textContent = '✅ コピーしました'; setTimeout(() => { $('copyRoomBtn').textContent = '🔗 リンクをコピー'; }, 2000); }
+  catch (e) { prompt('このリンクをコピーして送ってね', url); }
+};
+
+/* ---- invite link: ?room=123&host=名前 ---- */
+let inviteInfo = parseInvite(location.search);
+let inviteRoomId = null;
+function clearInviteQuery() {
+  inviteInfo = null; inviteRoomId = null;
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+}
+async function checkInvite() {
+  if (!inviteInfo) return;
+  showPanel('invitePanel');
+  $('inviteCode').textContent = inviteInfo.room;
+  $('inviteTitle').textContent = inviteInfo.host ? inviteInfo.host + 'さんの部屋' : '部屋番号' + inviteInfo.room + 'の部屋';
+  if (!$('inviteNameInput').value) $('inviteNameInput').value = localStorage.getItem('es_name') || '';
+  $('inviteStatus').textContent = '部屋を確認しています…';
+  const row = await fetchRoomRow(inviteInfo.room);
+  if (!inviteInfo) return;
+  inviteRoomId = row && row.state ? (row.state.roomId || null) : null;
+  const actualHost = row ? hostNameOf(row.state) : '';
+  if (actualHost) $('inviteTitle').textContent = actualHost + 'さんの部屋';
+  const decision = joinDecision(row, myId, Date.now());
+  const count = row && row.state && row.state.players ? row.state.players.length : 0;
+  const status = {
+    join: '現在' + count + ' / ' + ROOM_MAX_PLAYERS + '人。名前を入れて入室してね！',
+    rejoin: 'あなたはこの部屋のメンバーです（現在' + count + ' / ' + ROOM_MAX_PLAYERS + '人）。',
+    'rejoin-racing': 'レース中の部屋です。名前を入れて戻ってね！',
+    'rejoin-done': 'あなたはゴール済みです。部屋に戻って結果を見てね！',
+    notfound: JOIN_FAIL_MSG.notfound,
+    expired: JOIN_FAIL_MSG.expired,
+    racing: JOIN_FAIL_MSG.racing,
+    full: JOIN_FAIL_MSG.full
+  }[decision];
+  $('inviteStatus').textContent = status || '';
+  const btn = $('inviteJoinBtn');
+  btn.disabled = !!JOIN_FAIL_MSG[decision];
+  btn.textContent = decision.startsWith('rejoin') ? '部屋に戻る' : 'この部屋に入る';
+}
+$('inviteJoinBtn').onclick = async () => {
+  if (!inviteInfo) return;
+  const name = ($('inviteNameInput').value || '').trim();
+  if (!name) { $('inviteMsg').textContent = '名前を入れてね。'; $('inviteNameInput').focus(); return; }
+  $('nameInput').value = name;
+  localStorage.setItem('es_name', name);
+  $('joinCode').value = inviteInfo.room;
+  // If the code was recycled into a different room while this screen was
+  // open, show the new room's details instead of silently joining it.
+  const rowNow = await fetchRoomRow(inviteInfo.room);
+  if (inviteRoomId && rowNow && rowNow.state && rowNow.state.roomId && rowNow.state.roomId !== inviteRoomId) {
+    $('inviteMsg').textContent = '部屋が新しくなりました。内容を確認して、もう一度押してね。';
+    checkInvite();
+    return;
   }
-})();
+  $('inviteJoinBtn').disabled = true;
+  $('inviteMsg').textContent = '入室しています…';
+  const res = await joinRoomByCode(inviteInfo.room);
+  $('inviteJoinBtn').disabled = false;
+  if (res.ok) { clearInviteQuery(); }
+  else { $('inviteMsg').textContent = res.msg; checkInvite(); }
+};
+$('inviteCancelBtn').onclick = () => { clearInviteQuery(); showPanel('homePanel'); bgmStart('title'); };
+checkInvite();
 
 /* ================= tournament ================= */
 function nextSlotStart() {
