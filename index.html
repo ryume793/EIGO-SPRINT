@@ -950,6 +950,76 @@ body[data-screen="racePanel"] #soundBtn{top:calc(26px + var(--sat));right:calc(2
   .vrunner,.vfill{transition:none}
   .vrunner img,#resultChara img{animation:none}
 }
+
+/* ===== 2026-12-17 グラフィック班: タイトル構図修正 =====
+   旧: title-keyvisual-wide.webp を cover で敷き文字を重ねたため、
+   390pxで EIGO SPRINT! が赤うさぎの顔に、えいごスプリント帯が体に
+   被り、青い鳥は下が切れ、音ボタンも絵に重なった。
+   新: セット2キャラ(char-rabbit / char-bluebird、木のおもちゃ風)を
+   全身 contain で右下に置き、文字は左の空きゾーンに2段で置く。
+   文字ゾーンとキャラ実体は交わらない。キャラは切らない。
+   右上は音ボタン(固定・40px)の予約席として空の空にする:
+   390pxではボタンはバナー内 x324-362/y0-40 に来るが、鳥の実体上端は
+   y46・うさぎ実体右端は x253 で、どちらも入らない。
+   寸法根拠(390px: バナー362x158):
+   - ロゴ35px2段「SPRINT!」幅約148 → 左16+148=164で終わる
+   - うさぎ幅118(right:88) 実体 x179-253 / 上端y21(耳)
+   - 鳥幅94(right:7) 実体 x266-351 / 上端y48(跳ねても46、ボタン下端40と隙間6)
+   375px: バナー347。ロゴ32px(右端約151)、うさぎ幅108(right:80)
+   実体 x180-247、鳥幅88(right:5) 実体 x254-337/上端y55。
+   音ボタンはバナー内 x309-347/y0-40 で鳥の上端より上。
+   小さい高さ(max-height:700px、バナー96): ロゴ25px2段+帯で約85、
+   うさぎ幅70(right:84) 実体 x207-251、鳥幅58(right:38) 実体
+   x254-304/上端y27。音ボタン x309-347 には入らない。 */
+#banner.es-hero{
+  background:
+    linear-gradient(180deg,transparent calc(100% - 34px),#fff calc(100% - 34px),
+      #fff calc(100% - 31px),var(--es-track) calc(100% - 31px)),
+    linear-gradient(180deg,#FFF9EE 0%,#FFF1D9 100%)}
+#banner .es-hero__logo{padding:14px 0 0 16px;align-items:flex-start}
+#banner .es-logo--banner{text-align:left;line-height:1.05}
+#banner .es-logo--banner .es-logo__eigo,
+#banner .es-logo--banner .es-logo__sprint{display:block;font-size:35px}
+#banner .es-logo__sub{margin-top:6px}
+.es-hero__char{position:absolute;bottom:6px;height:auto;pointer-events:none;
+  user-select:none;-webkit-user-drag:none;z-index:1}
+.es-hero__char--rabbit{width:118px;right:88px;animation:es-hero-bob .5s ease-in-out infinite}
+.es-hero__char--bird{width:94px;right:7px;animation:es-hero-bob .5s ease-in-out -.25s infinite}
+@keyframes es-hero-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@media (max-width:380px){
+  #banner .es-logo--banner .es-logo__eigo,
+  #banner .es-logo--banner .es-logo__sprint{font-size:32px}
+  .es-hero__char--rabbit{width:108px;right:80px}
+  .es-hero__char--bird{width:88px;right:5px}
+}
+@media (max-height:700px){
+  #banner .es-hero__logo{padding-top:8px}
+  #banner .es-logo--banner .es-logo__eigo,
+  #banner .es-logo--banner .es-logo__sprint{font-size:25px}
+  #banner .es-logo__sub{margin-top:4px}
+  .es-hero__char{bottom:4px}
+  .es-hero__char--rabbit{width:70px;right:84px}
+  .es-hero__char--bird{width:58px;right:38px}
+}
+@media (prefers-reduced-motion:reduce){.es-hero__char{animation:none}}
+
+/* ===== 2026-12-17 被り点検(ホーム/プレイ/結果) =====
+   プレイ: +0.5秒は出題絵の上中央に重なっていた(絵の頭・耳に被る)。
+   applyBbox は絵の下端をトラック帯22pxの4px上までに収めるので、
+   +0.5秒と🔍は帯の中に置けば絵の主要部と絶対に交わらない。
+   待機メッセージはカード上部(絵の頭)に重なっていたので名前セル段へ。
+   結果: キャラの celebrate 拡大(scale1.28+跳ね)で頭がゴールテープに、
+   足が名前文字に最大約10px重なっていたので上下の余白を確保する。 */
+#floater{top:auto;bottom:1px;font-size:16px;line-height:20px;padding:0 12px;
+  background:#e05252;color:#fff;border-radius:999px}
+@keyframes floatUp{0%{opacity:1;transform:translateX(-50%) scale(.75)}
+  35%{opacity:1;transform:translateX(-50%) scale(1.1)}
+  100%{opacity:0;transform:translateX(-50%) scale(1)}}
+#zoomHint{right:6px;bottom:1px;width:20px;height:20px;font-size:11px;
+  border-width:1.5px}
+#qProgress.showMsg{top:4px}
+#resultChara .big{margin-top:20px}
+#resultChara .winName{margin-top:14px}
 </style>
 </head>
 <body>
@@ -989,7 +1059,8 @@ body[data-screen="racePanel"] #soundBtn{top:calc(26px + var(--sat));right:calc(2
 <button id="soundBtn" title="サウンド ON/OFF">🔊</button>
 <div id="app">
   <div id="banner" class="es-hero">
-    <img class="es-hero__img" src="title-keyvisual-wide.webp" alt="">
+    <img class="es-hero__char es-hero__char--rabbit" src="img/char-rabbit.png" alt="" aria-hidden="true">
+    <img class="es-hero__char es-hero__char--bird" src="img/char-bluebird.png" alt="" aria-hidden="true">
     <div class="es-hero__logo">
       <div class="es-logo es-logo--banner"><span class="es-logo__eigo">EIGO</span> <span class="es-logo__sprint">SPRINT!</span></div>
       <span class="es-logo__sub">えいごスプリント</span>
