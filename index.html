@@ -832,137 +832,129 @@ body[data-screen="racePanel"] #soundBtn{top:calc(26px + var(--sat));right:calc(2
   #bestLine{grid-area:best;align-self:start}
   #soloBtn.es-start-btn{grid-area:solo;width:210px;padding-left:54px;letter-spacing:1px}
 }
+/* ===== 2026-12-17 A案 左右サイド縦トラック(対戦2-4人/サバイバル) =====
+   公平寸法(名前・人数から完全独立):
+   - 左右の列は各56px固定(2人=左右1本/3人=左2+右1/4人=左右2本)。
+     人数が変わっても列幅・中央カード幅・走行距離は変わらない。
+   - ゴール中心 --goal-y=44px、走行距離 --travel=min(340px, トラック高-64px)。
+     390x844では340pxちょうど(1問34px)。小さい画面では全員同じだけ短くなる。
+     ランナー中心 = goal-y + (1-進捗/10)*travel。全レーン同一式・同一開始/ゴール。
+   - 名前は上段の等幅セル(grid 1fr×人数, 高さ46px固定)に全文表示。
+     省略なし・最大2行折り返し。名前要素はレーンと同じflex行に入れない
+     (横レーン時代の「名前が広いほどレールが縮む」再発防止)。
+   - キャラ枠は幅36px×高42px固定(グラフィック班 char-*.png 384x448、
+     36px幅で判読できる想定・3°前傾済み)。差し替えは RUNNER_IMGS 配列のみ。
+   - Lv等の余分表示はしない(名前は入力名/CPU動物名のみ)。 */
+#stageCenter{position:relative}
+#nameCells{display:none;height:46px;margin:6px 0 2px;gap:4px}
+#racePanel.has-tracks #nameCells{display:grid;grid-template-columns:repeat(var(--n,2),1fr)}
+.nameCell{min-width:0;height:46px;display:flex;flex-direction:column;align-items:center;
+  padding:2px 2px 0;border-radius:10px}
+.nameCell.me{background:#ffe9b8}
+.nameDot{width:8px;height:8px;flex:none;border-radius:50%;
+  border:1.5px solid var(--es-ink);margin-bottom:2px}
+.nameText{max-width:100%;text-align:center;font-weight:bold;color:var(--es-ink);
+  font-size:14px;line-height:1.15;word-break:break-all;overflow-wrap:anywhere;
+  text-wrap:balance} /* 12文字は6+6に均す(11+1の孤立を防ぐ) */
+#nameCells[data-n="3"] .nameText{font-size:13px}
+#nameCells[data-n="4"] .nameText{font-size:12px}
+#raceMain{flex:1;min-height:0;display:flex;gap:6px;align-items:stretch;margin:8px 0}
+#raceMain #qCard{flex:1;min-width:0;margin:0;z-index:1}
+.sideTracks{display:none}
+#racePanel.has-tracks .sideTracks{display:flex !important;width:56px;flex:none;gap:4px;z-index:2}
+.vtrack{position:relative;flex:1;min-width:0;height:100%;
+  --goal-y:44px;--travel:min(340px,calc(100% - 64px));--p:0}
+.vrail{position:absolute;left:50%;transform:translateX(-50%);
+  top:calc(var(--goal-y) - 16px);height:calc(var(--travel) + 32px);width:24px;
+  box-sizing:border-box;border:2px solid var(--es-ink);border-radius:999px;
+  background:repeating-linear-gradient(180deg,#fff 0 6px,transparent 6px 34px)
+    center/5px 100% no-repeat,var(--es-track)}
+.sideTracks.single .vrail{width:30px}
+.vfill{position:absolute;left:50%;transform:translateX(-50%);width:20px;
+  top:calc(var(--goal-y) + (1 - var(--p)) * var(--travel));
+  height:calc(var(--p) * var(--travel) + 14px);
+  background:rgba(255,255,255,.38);border-radius:0 0 999px 999px;
+  transition:top .5s ease,height .5s ease;pointer-events:none}
+.sideTracks.single .vfill{width:26px}
+.vline{position:absolute;left:50%;transform:translateX(-50%);width:24px;height:3px;
+  background:#fff;border-radius:2px;z-index:1;pointer-events:none}
+.sideTracks.single .vline{width:30px}
+.vline.goal{top:calc(var(--goal-y) - 1.5px)}
+.vline.start{top:calc(var(--goal-y) + var(--travel) - 1.5px)}
+.vgoal{position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:24px;height:24px;z-index:3;text-align:center;font-size:20px;line-height:24px}
+.vgoal svg{width:24px;height:24px;display:block}
+@keyframes vMedalPop{0%{transform:translateX(-50%) scale(3.4) rotate(-28deg);opacity:0}
+  40%{transform:translateX(-50%) scale(.9) rotate(4deg);opacity:1}
+  62%{transform:translateX(-50%) scale(1.35) rotate(-3deg)}
+  100%{transform:translateX(-50%) scale(1) rotate(0)}}
+.vgoal.pop{animation:vMedalPop .6s ease-out}
+.vrunner{position:absolute;left:50%;z-index:4;width:36px;height:42px;
+  top:calc(var(--goal-y) + (1 - var(--p)) * var(--travel));
+  transform:translate(-50%,-50%);transition:top .5s ease;pointer-events:none}
+.vrunner img{display:block;width:100%;height:100%;object-fit:contain;
+  user-select:none;-webkit-user-drag:none;animation:mozo .36s ease-in-out infinite}
+.vtrack.goaled .vrunner img{animation:celebrate .45s ease-in-out infinite}
+/* ゴール後の待機メッセージ: レイアウトを押し下げないオーバーレイ
+   (走行距離が途中で変わらない)。名前は全文・折り返し可 */
+#qProgress.showMsg{position:absolute;left:50%;top:56px;transform:translateX(-50%);
+  z-index:6;width:max-content;max-width:94%;padding:8px 14px;
+  background:rgba(255,255,255,.95);border:2.5px solid var(--es-teal);border-radius:14px;
+  box-shadow:0 6px 16px rgba(20,50,80,.22);word-break:break-all}
+/* ---------- 結果: 巨大文字のはみ出し修正(12文字名でも収まる) ----------
+   #resultTime は幅100%固定+canvas実測で縮小(fitResultTime)。
+   「nレース突破！」上限40px、タイム上限52px。
+   winName は名前/接尾辞を文節spanに分け、名前12文字でも
+   名前自体は1行・接尾辞だけ次行へ回せる。 */
+#resultPanel{width:100%;max-width:100%;overflow:hidden}
+#resultTime{display:block;width:100%;max-width:100%;text-align:center;
+  white-space:nowrap;line-height:1.15}
+#resultChara .big{margin-top:6px}
+#resultChara img{width:104px;height:auto;display:block;margin:0 auto;
+  user-select:none;-webkit-user-drag:none;animation:celebrate .5s ease-in-out infinite}
+/* 王冠うさぎだけ実体が小さい(384x512中 実体高405px、他3体は454px)。
+   幅104→117px(約1.12倍)で実体高 約110→123px と他に揃える。
+   高さは138.7→156pxに増える分を margin-top:-17px で相殺し、
+   レイアウト高・足元(下端)・王冠上端の位置は他3体とほぼ同じに保つ
+   (上には透明部分がはみ出すだけ)。タッチ・絵のタッチは不変。 */
+#resultChara img[src$="char-rabbit-crown.png"]{width:117px;margin-top:-17px}
+#resultChara .winName{font-size:clamp(19px,6vw,26px);line-height:1.3;
+  max-width:100%;margin-top:4px}
+#resultChara .winName .nw{white-space:nowrap}
+#resultDetail{max-width:100%;overflow-wrap:anywhere}
+.rank{display:flex;flex-wrap:wrap;justify-content:center;gap:0 12px;max-width:100%}
+.rank .rankName{min-width:0;overflow-wrap:anywhere;word-break:break-all}
+#againBtn{max-width:100%}
+/* 横向き: 左=名前セル+縦トラック/カード、右=選択肢 */
+@media (orientation:landscape) and (max-height:520px){
+  #stageCenter{display:grid;grid-template-columns:1fr 300px;
+    grid-template-rows:auto 1fr;column-gap:14px}
+  #nameCells{grid-column:1;grid-row:1}
+  #raceMain{grid-column:1;grid-row:2;margin:4px 0;min-height:0}
+  #choices{grid-column:2;grid-row:1/3;justify-content:center}
+  #qProgress.showMsg{top:52px}
+  /* 横向き結果は2列グリッドで左列が狭い。左列幅 =
+     (min(100vw,880px) - #app左右padding28 - safe-area左右
+      - panel枠7 - panel左右padding32 - 列gap18) / 2
+     667px幅では291pxで、26px×12文字=312pxがはみ出して切れた。
+     文字サイズを「12文字で左列-6px」になる値に上限26pxで頭打ち:
+       font = (min(100vw,880px) - 97px - safe-area左右) / 24
+     (97 = 28+7+32+18 + 余白6×2)。667px→23.75px(名前285px<291px)、
+     721px以上(左列318px以上)では従来どおり26px。568px→19.6px、
+     480px→16pxと下限なしで縮むので、どの横幅でも12文字が収まる。
+     縦画面(このメディアクエリ外)は従来の clamp(19px,6vw,26px) のまま。 */
+  #resultChara .winName{font-size:min(26px,
+    calc((min(100vw,880px) - 97px - var(--sal) - var(--sar)) / 24))}
+}
+@media (prefers-reduced-motion:reduce){
+  .vrunner,.vfill{transition:none}
+  .vrunner img,#resultChara img{animation:none}
+}
 </style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
-<!-- EIGO SPRINT sprite: <svg><use href="#es-rabbit"/></svg> (inline once per page) -->
-<symbol id="es-rabbit" viewBox="0 0 160 120"><g stroke="#173A5E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-    
-    <path d="M74 30 C52 8 30 4 16 12 C28 26 50 36 70 40 Z" fill="#E05252"/>
-    <path d="M82 24 C66 2 46 -2 34 4 C44 20 62 30 78 34 Z" fill="#E05252"/>
-    <path d="M70 30 C56 16 42 12 32 15 C42 25 56 31 68 34 Z" fill="#FFD9C9" stroke="none"/>
-    
-    <path d="M66 78 C50 88 38 96 26 104 L34 112 C48 104 62 96 74 88 Z" fill="#C73E3E"/>
-    <path d="M14 102 L36 100 L38 113 L16 114 C10 110 10 105 14 102 Z" fill="#FFFFFF"/>
-    <path d="M14 109 L38 108" fill="none" stroke="#E05252" stroke-width="4"/>
-    
-    <circle cx="52" cy="66" r="10" fill="#FFFFFF"/>
-    
-    <path d="M56 52 C72 42 94 46 102 60 C108 72 100 88 84 92 C66 96 50 86 50 70 C50 62 52 56 56 52 Z" fill="#E05252"/>
-    <path d="M78 58 C90 58 98 66 97 76 C96 86 86 91 76 89 C68 80 68 66 78 58 Z" fill="#FFF3E4" stroke="none"/>
-    
-    <path d="M88 86 C100 90 110 96 118 104 L110 112 C100 104 90 98 82 94 Z" fill="#E05252"/>
-    <path d="M108 100 L132 104 L130 116 L108 114 C103 109 103 103 108 100 Z" fill="#FFFFFF"/>
-    <path d="M107 109 L131 111" fill="none" stroke="#0AA37E" stroke-width="4"/>
-    
-    <circle cx="104" cy="40" r="24" fill="#E05252"/>
-    <ellipse cx="116" cy="50" rx="13" ry="10" fill="#FFF3E4" stroke="none"/>
-    
-    <path d="M82 28 C94 18 114 18 126 28 L124 40 C112 32 94 32 84 40 Z" fill="#FFFFFF"/>
-    <path d="M84 32 C72 30 62 34 56 42 L66 48 C70 42 76 39 84 39 Z" fill="#FFFFFF"/>
-    <path d="M84 40 C74 42 66 48 62 56 L74 58 C76 51 80 46 86 44 Z" fill="#FFFFFF"/>
-    <circle cx="105" cy="29" r="5" fill="#E05252" stroke="none"/>
-    
-    <path d="M106 44 L118 42" fill="none" stroke-width="4"/>
-    <circle cx="113" cy="47" r="3.2" fill="#173A5E" stroke="none"/>
-    <ellipse cx="126" cy="49" rx="3.4" ry="2.6" fill="#173A5E" stroke="none"/>
-    <path d="M112 56 C117 60 124 59 127 54" fill="none" stroke-width="3.4"/>
-    <ellipse cx="100" cy="54" rx="5" ry="3.4" fill="#FFB3B3" stroke="none"/>
-    
-    <path d="M92 64 C104 62 114 66 120 74 L112 82 C106 76 98 73 90 74 Z" fill="#C73E3E"/>
-    <circle cx="118" cy="78" r="7" fill="#E05252"/>
-  </g></symbol>
-<symbol id="es-bluebird" viewBox="0 0 160 120"><g stroke="#173A5E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-    
-    <path d="M52 62 L24 52 L34 68 L20 70 L40 82 Z" fill="#2E7CC4"/>
-    
-    <path d="M74 88 L56 104" fill="none" stroke="#F2A007" stroke-width="6"/>
-    <path d="M42 100 L64 98 L66 111 L44 112 C38 108 38 103 42 100 Z" fill="#FFFFFF"/>
-    <path d="M42 107 L65 106" fill="none" stroke="#E05252" stroke-width="4"/>
-    
-    <path d="M56 44 C74 30 102 34 112 52 C120 68 112 88 94 94 C74 100 54 88 52 68 C51 58 52 49 56 44 Z" fill="#3F8FE0"/>
-    <path d="M84 58 C96 58 104 68 102 80 C100 90 90 94 80 92 C72 82 74 66 84 58 Z" fill="#FFF3E4" stroke="none"/>
-    
-    <path d="M76 64 C62 64 50 72 46 84 C60 88 76 82 82 72 C84 67 81 64 76 64 Z" fill="#2E7CC4"/>
-    
-    <path d="M94 92 L108 104" fill="none" stroke="#F2A007" stroke-width="6"/>
-    <path d="M98 100 L122 104 L120 116 L98 114 C93 109 93 103 98 100 Z" fill="#FFFFFF"/>
-    <path d="M97 109 L121 111" fill="none" stroke="#0AA37E" stroke-width="4"/>
-    
-    <path d="M94 34 C92 24 96 16 104 12 C103 20 105 27 109 31" fill="none" stroke="#2E7CC4" stroke-width="6"/>
-    
-    <path d="M74 40 C88 30 108 30 120 40 L117 52 C104 43 88 43 77 52 Z" fill="#FFFFFF"/>
-    <path d="M77 44 C67 43 59 47 55 54 L64 58 C67 53 72 51 77 51 Z" fill="#FFFFFF"/>
-    <circle cx="98" cy="41" r="5" fill="#E05252" stroke="none"/>
-    
-    <path d="M100 56 L112 54" fill="none" stroke-width="4"/>
-    <circle cx="107" cy="59" r="3.2" fill="#173A5E" stroke="none"/>
-    <ellipse cx="94" cy="66" rx="5" ry="3.4" fill="#FFB3B3" stroke="none"/>
-    
-    <path d="M114 54 L142 62 L115 69 Z" fill="#F2A007"/>
-    <path d="M115 69 L134 74 L114 78 Z" fill="#E8830C"/>
-  </g></symbol>
-<symbol id="es-frog" viewBox="0 0 160 120"><g stroke="#173A5E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-    
-    <path d="M62 80 C46 86 34 94 26 104 L36 110 C46 100 58 93 70 89 Z" fill="#35924A"/>
-    <path d="M14 100 L38 98 L40 111 L16 112 C10 108 10 103 14 100 Z" fill="#FFFFFF"/>
-    <path d="M14 107 L39 106" fill="none" stroke="#E05252" stroke-width="4"/>
-    
-    <path d="M54 50 C72 38 98 42 106 58 C112 72 104 88 86 92 C66 96 50 84 50 68 C50 60 51 54 54 50 Z" fill="#43B04A"/>
-    <path d="M78 60 C90 60 98 68 97 78 C96 87 87 91 77 89 C70 80 70 67 78 60 Z" fill="#FFF3E4" stroke="none"/>
-    
-    <path d="M88 86 C100 90 110 96 118 104 L110 112 C100 104 90 98 82 94 Z" fill="#43B04A"/>
-    <path d="M108 100 L132 104 L130 116 L108 114 C103 109 103 103 108 100 Z" fill="#FFFFFF"/>
-    <path d="M107 109 L131 111" fill="none" stroke="#0AA37E" stroke-width="4"/>
-    
-    <circle cx="102" cy="42" r="23" fill="#43B04A"/>
-    
-    <circle cx="90" cy="24" r="9" fill="#43B04A"/>
-    <circle cx="112" cy="22" r="9" fill="#43B04A"/>
-    <circle cx="90" cy="24" r="5" fill="#FFFFFF" stroke="none"/>
-    <circle cx="112" cy="22" r="5" fill="#FFFFFF" stroke="none"/>
-    <circle cx="92" cy="25" r="2.6" fill="#173A5E" stroke="none"/>
-    <circle cx="114" cy="23" r="2.6" fill="#173A5E" stroke="none"/>
-    
-    <path d="M80 38 C94 31 112 31 124 38 L122 48 C110 42 94 42 82 48 Z" fill="#FFFFFF"/>
-    <path d="M82 41 C70 40 60 44 54 52 L64 57 C68 51 74 48 82 48 Z" fill="#FFFFFF"/>
-    
-    <path d="M96 54 C103 60 113 60 119 53" fill="none" stroke-width="3.6"/>
-    <ellipse cx="89" cy="54" rx="5" ry="3.4" fill="#FFB3B3" stroke="none"/>
-    
-    <path d="M94 66 C106 62 116 64 124 70 L118 79 C110 74 100 73 92 75 Z" fill="#35924A"/>
-    <circle cx="122" cy="74" r="6.4" fill="#43B04A"/>
-  </g></symbol>
-<symbol id="es-chick" viewBox="0 0 160 120"><g stroke="#173A5E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-    
-    <path d="M54 60 L34 50 L42 64 L30 68 L48 78 Z" fill="#E8A90C"/>
-    
-    <path d="M74 88 L56 104" fill="none" stroke="#F27007" stroke-width="6"/>
-    <path d="M42 100 L64 98 L66 111 L44 112 C38 108 38 103 42 100 Z" fill="#FFFFFF"/>
-    <path d="M42 107 L65 106" fill="none" stroke="#E05252" stroke-width="4"/>
-    
-    <path d="M56 44 C74 30 102 34 112 52 C120 68 112 88 94 94 C74 100 54 88 52 68 C51 58 52 49 56 44 Z" fill="#F2B705"/>
-    <path d="M84 58 C96 58 104 68 102 80 C100 90 90 94 80 92 C72 82 74 66 84 58 Z" fill="#FFF3E4" stroke="none"/>
-    
-    <path d="M76 64 C62 64 50 72 46 84 C60 88 76 82 82 72 C84 67 81 64 76 64 Z" fill="#E8A90C"/>
-    
-    <path d="M94 92 L108 104" fill="none" stroke="#F27007" stroke-width="6"/>
-    <path d="M98 100 L122 104 L120 116 L98 114 C93 109 93 103 98 100 Z" fill="#FFFFFF"/>
-    <path d="M97 109 L121 111" fill="none" stroke="#0AA37E" stroke-width="4"/>
-    
-    <path d="M94 34 C92 24 96 16 104 12 C103 20 105 27 109 31" fill="none" stroke="#E8A90C" stroke-width="6"/>
-    
-    <path d="M74 40 C88 30 108 30 120 40 L117 52 C104 43 88 43 77 52 Z" fill="#FFFFFF"/>
-    <path d="M77 44 C67 43 59 47 55 54 L64 58 C67 53 72 51 77 51 Z" fill="#FFFFFF"/>
-    <circle cx="98" cy="41" r="5" fill="#E05252" stroke="none"/>
-    
-    <path d="M100 56 L112 54" fill="none" stroke-width="4"/>
-    <circle cx="107" cy="59" r="3.2" fill="#173A5E" stroke="none"/>
-    <ellipse cx="94" cy="66" rx="5" ry="3.4" fill="#FFB3B3" stroke="none"/>
-    <path d="M114 54 L140 62 L115 69 Z" fill="#F27007"/>
-    <path d="M115 69 L132 74 L114 78 Z" fill="#E85D04"/>
-  </g></symbol>
+<!-- EIGO SPRINT sprite: goal star / bunting (キャラは img/char-*.png) -->
 <symbol id="es-stopwatch" viewBox="0 0 120 120"><g stroke="#173A5E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="60" cy="16" r="9" fill="none" stroke="#0AA37E" stroke-width="6"/>
     <rect x="50" y="22" width="20" height="10" rx="3" fill="#0AA37E"/>
@@ -1167,9 +1159,13 @@ body[data-screen="racePanel"] #soundBtn{top:calc(26px + var(--sat));right:calc(2
     </div>
     <div id="stage"><div id="medalStamp"></div>
       <div id="stageCenter">
-        <div id="lanes"></div>
+        <div id="nameCells"></div>
         <div id="qProgress">Q1 / 10</div>
-        <div id="qCard"><div id="qImgWrap"><img id="qImg" alt="question" draggable="false"><div id="qImgFallback" class="hidden"></div><div id="floater">+0.5秒</div><div id="zoomHint" aria-hidden="true">🔍</div></div></div>
+        <div id="raceMain">
+          <div class="sideTracks" id="tracksL"></div>
+          <div id="qCard"><div id="qImgWrap"><img id="qImg" alt="question" draggable="false"><div id="qImgFallback" class="hidden"></div><div id="floater">+0.5秒</div><div id="zoomHint" aria-hidden="true">🔍</div></div></div>
+          <div class="sideTracks" id="tracksR"></div>
+        </div>
         <div id="choices"></div>
       </div>
     </div>
@@ -3323,7 +3319,7 @@ $('copyInviteBtn').onclick = async () => {
 /* ============================================================
    EIGO SPRINT UI 2026-12-17  A親指スプリント + B横レーン + Cチップ復習
    貼り方: site/index.html の最後の <script> の末尾(既存関数の後)に
-   このまま追加する。既存の $, escapeHtml, runnerSvg, imgOf を使う。
+   このまま追加する。既存の $, escapeHtml, runnerImg, imgOf を使う。
    呼び出し箇所は README.md「統合手順」の表どおり。ここでは自動実行
    しない(初期化は EigoUI.init() を1回呼ぶ)。
    ============================================================ */
@@ -3416,28 +3412,107 @@ window.EigoUI = (() => {
   function lockChoices()   { const b = $id('choices'); if (b) b.classList.add('locked'); }
   function unlockChoices() { const b = $id('choices'); if (b) b.classList.remove('locked'); }
 
-  /* ---------- 横レーン(B) 名前は入力名のみ・省略しない ----------
-     players: [{id,name,prog,done}] / medalOf: {id:'🥇'} / popOf: {id:true}
-     既存 renderTracks / renderSurvTracks の medal 判定はそのまま使い、
-     最後の描画だけこれに差し替える。 */
-  function laneHtml(p, i, medal, pop, myId) {
-    const prog = Math.min(p.prog || 0, 10);
-    const goaled = p.done || prog >= 10;
-    // レール内 6%..92% を移動(動物30pxがはみ出さない範囲)
-    const left = 6 + prog * 8.6;
-    const svg = (typeof runnerSvg === 'function') ? runnerSvg(i) : '';
-    return '<div class="lane' + (p.id === myId ? ' me' : '') + (goaled ? ' goaled' : '') + '">' +
-      '<div class="lname">' + esc(p.name) + '</div>' +
-      '<div class="lrail"><div class="lrunner" style="left:' + left + '%">' + svg + '</div></div>' +
-      '<div class="lgoal">' + (goaled ? (medal || '🏁') : '<svg class="goalStar" viewBox="0 0 64 64" aria-hidden="true"><use href="#es-goal-star"/></svg>') + '</div></div>';
+  /* ---------- A案 左右サイド縦トラック 名前は入力名のみ・省略しない ----------
+     players: [{id,name,prog,done,spriteIdx?}] / medalOf / popOf は従来どおり。
+     配置: 2人=左右1本ずつ / 3人=左2+右1 / 4人=左右2本ずつ。
+     左右の列は各56px固定なので、人数・名前の長さで中央カード幅も
+     走行距離(--travel)も開始/ゴール位置も一切変わらない。
+     名前は上段の等幅セル(grid 1fr×人数)に全文・最大2行で表示する。
+     キャラ画像は runnerImg() の RUNNER_IMGS 配列が正(枠36x42px固定)。 */
+  const TRACK_COLORS = ['#E05252', '#2E7CC4', '#43B04A', '#E8A90C'];
+  let trackSig = '';
+  function spriteIdxOf(p, i) { return (p && p.spriteIdx != null) ? p.spriteIdx : i; }
+  function sidesFor(n) {
+    if (n <= 2) return [[0], [1].filter(i => i < n)];
+    if (n === 3) return [[0, 1], [2]];
+    return [[0, 1], [2, 3]];
   }
+  function trackHtml(p, i, myId) {
+    const img = (typeof runnerImg === 'function') ? runnerImg(spriteIdxOf(p, i)) : '';
+    return '<div class="vtrack" data-pid="' + esc(p.id) + '" role="img" aria-label="' +
+      esc(p.name) + '">' +
+      '<div class="vrail"></div><div class="vfill"></div>' +
+      '<div class="vline goal"></div><div class="vline start"></div>' +
+      '<div class="vgoal"></div>' +
+      '<div class="vrunner">' + img + '</div></div>';
+  }
+  function nameCellHtml(p, i, myId) {
+    const color = TRACK_COLORS[((spriteIdxOf(p, i) % 4) + 4) % 4];
+    return '<div class="nameCell' + (p.id === myId ? ' me' : '') + '">' +
+      '<span class="nameDot" style="background:' + color + '"></span>' +
+      '<span class="nameText">' + esc(p.name) + '</span></div>';
+  }
+  /* 名前が2行に収まるまで文字だけ縮める(セル高・レーン寸法は不変)。
+     通常(390/375px・12文字)は基準サイズのまま収まる想定の保険。 */
+  function fitNameCells() {
+    const box = $id('nameCells'); if (!box) return;
+    box.querySelectorAll('.nameText').forEach(t => {
+      t.style.fontSize = '';
+      if (!t.clientWidth) return; // 非表示中は測らない
+      const base = parseFloat(getComputedStyle(t).fontSize) || 14;
+      const maxH = base * 1.15 * 2 + 1;
+      let size = base;
+      while (size > 9 && t.scrollHeight > maxH) {
+        size -= 0.5; t.style.fontSize = size + 'px';
+      }
+    });
+  }
+  let nameFitTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(nameFitTimer);
+    nameFitTimer = setTimeout(fitNameCells, 120);
+  });
   function renderLanes(players, medalOf, popOf, myId) {
-    const el = $id('lanes'); if (!el) return;
-    el.innerHTML = (players || [])
-      .map((p, i) => laneHtml(p, i, medalOf && medalOf[p.id], popOf && popOf[p.id], myId))
-      .join('');
+    const list = (players || []).slice(0, 4);
+    const panel = $id('racePanel'), names = $id('nameCells');
+    const left = $id('tracksL'), right = $id('tracksR');
+    if (!panel || !names || !left || !right) return;
+    if (!list.length) { clearLanes(); return; }
+    panel.classList.add('has-tracks');
+    names.dataset.n = list.length;
+    names.style.setProperty('--n', list.length);
+    const sig = list.map((p, i) =>
+      [p.id, p.name, spriteIdxOf(p, i), p.id === myId ? 'me' : ''].join('|')).join('~');
+    if (sig !== trackSig) {
+      trackSig = sig;
+      names.innerHTML = list.map((p, i) => nameCellHtml(p, i, myId)).join('');
+      const sides = sidesFor(list.length);
+      [left, right].forEach((el, s) => {
+        el.classList.toggle('single', sides[s].length === 1);
+        el.innerHTML = sides[s].map(i => trackHtml(list[i], i, myId)).join('');
+      });
+      fitNameCells();
+    }
+    // 進捗だけ更新(DOMを作り直さないので top transition で滑らかに登る)
+    list.forEach(p => {
+      const el = panel.querySelector('.vtrack[data-pid="' + CSS.escape(String(p.id)) + '"]');
+      if (!el) return;
+      const prog = Math.min(Math.max(p.prog || 0, 0), 10);
+      const goaled = !!p.done || prog >= 10;
+      el.style.setProperty('--p', prog / 10);
+      el.classList.toggle('goaled', goaled);
+      el.setAttribute('aria-label', p.name + ' ' + prog + '/10');
+      const medal = medalOf && medalOf[p.id];
+      const goalKey = goaled ? (medal || '🏁') : 'star';
+      const goal = el.querySelector('.vgoal');
+      if (goal && goal.dataset.key !== goalKey) {
+        goal.dataset.key = goalKey;
+        goal.innerHTML = goaled ? goalKey
+          : '<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#es-goal-star"/></svg>';
+        goal.classList.toggle('pop', !!(popOf && popOf[p.id]));
+      }
+    });
   }
-  function clearLanes() { const el = $id('lanes'); if (el) el.innerHTML = ''; }
+  function clearLanes() {
+    trackSig = '';
+    const panel = $id('racePanel');
+    if (panel) panel.classList.remove('has-tracks');
+    ['nameCells', 'tracksL', 'tracksR'].forEach(id => {
+      const el = $id(id); if (el) el.innerHTML = '';
+    });
+    const names = $id('nameCells');
+    if (names) { delete names.dataset.n; names.style.removeProperty('--n'); }
+  }
 
   /* ---------- 設定チップ(C): 旧selectを状態の正として同期 ----------
      DOM: <div class="chipRow" data-chip-for="genreSel">
@@ -3786,16 +3861,37 @@ function finishRun() {
 }
 let survNext = null;
 let vsResultMode = false; // true while the result screen belongs to an online room (rematch / leave)
-/* 結果の大文字(タイム/「nレース突破！」等)が1行に収まるまで自動縮小 */
+/* 結果の大文字(タイム/「nレース突破！」等)が1行に収まるまで自動縮小。
+   旧実装は scrollWidth>clientWidth で測っていたが、中央寄せで両側へ
+   はみ出すと左側のはみ出しが scrollWidth に入らず縮小が効かなかった。
+   幅100%固定の箱に対して canvas で実測幅を測る。
+   上限: 「nレース突破！」40px / タイム等52px。 */
 function fitResultTime() {
   const el = $('resultTime');
-  el.style.removeProperty('font-size');
-  let s = 52;
-  while (s > 26 && el.clientWidth > 0 && el.scrollWidth > el.clientWidth) {
-    s -= 2;
-    el.style.setProperty('font-size', s + 'px', 'important');
-  }
+  if (!el) return;
+  const text = el.textContent || '';
+  const cap = text.includes('レース突破') ? 40 : 52;
+  const avail = el.clientWidth > 0 ? el.clientWidth - 4 : 0;
+  if (!avail) { el.style.setProperty('font-size', cap + 'px', 'important'); return; }
+  const cs = getComputedStyle(el);
+  const ctx = fitResultTime._ctx ||
+    (fitResultTime._ctx = document.createElement('canvas').getContext('2d'));
+  if (!ctx) { el.style.setProperty('font-size', cap + 'px', 'important'); return; }
+  const measure = size => {
+    ctx.font = (cs.fontWeight || 'bold') + ' ' + size + 'px ' + cs.fontFamily;
+    return ctx.measureText(text).width;
+  };
+  let s = cap;
+  while (s > 20 && measure(s) > avail) s -= 1;
+  el.style.setProperty('font-size', s + 'px', 'important');
 }
+let resultFitTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resultFitTimer);
+  resultFitTimer = setTimeout(() => {
+    if (!$('resultPanel').classList.contains('hidden')) fitResultTime();
+  }, 120);
+});
 function showResult(total, detail, rankingHtml) {
   showPanel('resultPanel');
   $('resultChara').innerHTML = '';
@@ -4073,16 +4169,17 @@ function renderVs() {
       EigoMusic.result(me.done && rank === 1 ? 'win' : 'lose');
       showResult(me.done ? me.timeMs : 0,
         me.done ? vsState.players.length + '人中' + rank + '位！' : '切断のためDNF',
-        sorted.map((p, i) => '<p class="rank">' + (i + 1) + '位　' + escapeHtml(p.name) + '　' +
+        sorted.map((p, i) => '<p class="rank"><span class="nw">' + (i + 1) + '位</span>' +
+          '<span class="rankName">' + escapeHtml(p.name) + '</span>' +
           '<span class="nw">' + (p.done ? fmt(p.timeMs) + '秒' : '切断') + '</span></p>').join(''));
       vsResultMode = true;
       $('againBtn').textContent = '🔁 再戦する';
       $('homeBtn').textContent = '退室してトップへ';
       const winner = sorted[0];
       if (winner && winner.done) {
-        $('resultChara').innerHTML = '<div class="big"><span class="crown">👑</span>' +
-          runnerSvg(vsState.players.indexOf(winner)) + '</div>' +
-          '<div class="winName">' + escapeHtml(winner.name) + (winner.id === myId ? ' 優勝！🎉' : ' の勝ち！') + '</div>';
+        $('resultChara').innerHTML = '<div class="big">' +
+          runnerImg(vsState.players.indexOf(winner), true) + '</div>' +
+          winNameHtml(winner.name, winner.id === myId ? '優勝！🎉' : 'の勝ち！');
       }
     } else if (me && (me.done || me.dnf) && !allDone && (!race || race.finished)) {
       showPanel('racePanel');
@@ -4107,8 +4204,8 @@ function updateSurvBest() {
 }
 function renderSurvTracks() {
   if (!surv) return;
-  const me = { id: myId, name: myName(), prog: race ? race.idx : 0, done: surv.myDone };
-  const cpu = { id: 'cpu', name: cpuAnimalName(), prog: surv.cpuProg, done: surv.cpuProg >= 10 };
+  const me = { id: myId, name: myName(), prog: race ? race.idx : 0, done: surv.myDone, spriteIdx: 0 };
+  const cpu = { id: 'cpu', name: cpuAnimalName(), prog: surv.cpuProg, done: surv.cpuProg >= 10, spriteIdx: surv.cpuIdx };
   const myMedal = surv.myDone && surv.cpuProg < 10 ? '🥇' : null;
   const cpuMedal = cpu.done && !surv.myDone ? '🥇' : null;
   if (myMedal && !medalSeen.me) showMedalStamp(myMedal, true);
@@ -4137,8 +4234,8 @@ function startSurvival(level) {
       updateSurvBest();
       EigoMusic.result(cleared > prevBest && prevBest > 0 ? 'best' : 'win');
       showResult(total, '🔥 勝った！つぎはもっと速いよ');
-      $('resultChara').innerHTML = '<div class="big"><span class="crown">👑</span>' + runnerSvg(0) + '</div>' +
-        '<div class="winName">' + escapeHtml(myName()) + ' の勝ち！🎉</div>';
+      $('resultChara').innerHTML = '<div class="big">' + runnerImg(0, true) + '</div>' +
+        winNameHtml(myName(), 'の勝ち！🎉');
       survNext = level + 1;
       $('againBtn').textContent = '▶ 次のレースへ';
     } });
@@ -4161,8 +4258,8 @@ function startSurvival(level) {
         showResult(Math.round(elapsed), '💦 負けちゃった…');
         $('resultTime').textContent = cleared + 'レース突破！';
         fitResultTime();
-        $('resultChara').innerHTML = '<div class="big"><span class="crown">👑</span>' + runnerSvg(surv.cpuIdx) + '</div>' +
-          '<div class="winName">' + cpuAnimalName() + ' の勝ち！</div>';
+        $('resultChara').innerHTML = '<div class="big">' + runnerImg(surv.cpuIdx, true) + '</div>' +
+          winNameHtml(cpuAnimalName(), 'の勝ち！');
         survNext = 1;
         $('againBtn').textContent = '▶ もう一度サバイバル';
       }
@@ -4178,9 +4275,24 @@ function showMedalStamp(medal, mine) {
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
 }
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-const RUNNER_SPRITES = ['es-rabbit', 'es-bluebird', 'es-frog', 'es-chick'];
-function runnerSvg(i) {
-  return '<svg viewBox="0 0 160 120" aria-hidden="true"><use href="#' + RUNNER_SPRITES[i % 4] + '"/></svg>';
+/* キャラ画像(グラフィック班): 走る姿384x448・底辺揃え・3°前傾済み。
+   表示枠は縦トラック36x42px固定(36px幅で判読できる想定)。
+   結果画面は王冠付き384x512を幅104pxで使う(王冠絵文字は付けない)。
+   差し替えはこの2配列のパスだけ。順序は rabbit/bluebird/frog/chick。 */
+const RUNNER_IMGS = ['img/char-rabbit.png', 'img/char-bluebird.png',
+                     'img/char-frog.png', 'img/char-chick.png'];
+const RUNNER_CROWN_IMGS = ['img/char-rabbit-crown.png', 'img/char-bluebird-crown.png',
+                           'img/char-frog-crown.png', 'img/char-chick-crown.png'];
+function runnerImg(i, crown) {
+  const list = crown ? RUNNER_CROWN_IMGS : RUNNER_IMGS;
+  return '<img src="' + list[((i % 4) + 4) % 4] + '" alt="" draggable="false">';
+}
+RUNNER_IMGS.concat(RUNNER_CROWN_IMGS).forEach(src => { const im = new Image(); im.src = src; });
+/* 結果の勝者名: 名前(最大12文字)と接尾辞を文節spanに分け、
+   名前は1行のまま接尾辞だけ次行へ回せるようにする(はみ出し防止) */
+function winNameHtml(name, suffix) {
+  return '<div class="winName"><span class="nw">' + escapeHtml(name) +
+    '</span> <span class="nw">' + escapeHtml(suffix) + '</span></div>';
 }
 const MEDALS = ['🥇', '🥈', '🥉', '🏅'];
 let lastProg = {}, goalOrder = {}, medalSeen = {};
