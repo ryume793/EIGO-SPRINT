@@ -612,8 +612,6 @@ body[data-screen="racePanel"] .es-bunting,body[data-screen="resultPanel"] .es-bu
 .modeTile{position:relative;flex-direction:row;justify-content:flex-start;gap:10px;padding:12px 14px;border:2.5px solid var(--es-ink);background:#fff;box-shadow:0 6px 0 #D99A7A;text-align:left}
 .modeTile::before,.modeTile::after{content:"";position:absolute;top:8px;width:7px;height:7px;border-radius:50%;background:#D8C9A8;box-shadow:inset 0 0 0 2px #B9A67E}
 .modeTile::before{left:10px}.modeTile::after{right:10px}
-.modeTile .bibNum{flex:0 0 44px;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--es-red);color:#fff;font-size:23px;font-weight:900}
-.modeTile:nth-child(even) .bibNum{background:var(--es-teal)}
 .modeTile .tMain{flex:1;min-width:0}
 .modeTile .tName{display:block;font-size:22px}
 .modeTile .tSub{display:block}
@@ -652,6 +650,188 @@ body[data-screen="racePanel"] .es-bunting,body[data-screen="resultPanel"] .es-bu
 }
 @media (prefers-reduced-motion:reduce){#qCard.is-dealt{animation:none}}
 
+
+/* ===== 2026-12-17 UI文字割れ・説明・定型文・イラスト統一(案A) =====
+   寸法根拠: 375px幅で #app内寸347 / tileGrid内寸323 / タイル155.5px。
+   タイルは縦積み(アイコン上・名前・副文)で文字幅=155.5-16=139.5px。
+   サバイバル20px=100px、副文11字×12px=132px ともに1行に収まる。 */
+.nw{white-space:nowrap}
+.small{font-size:13px;line-height:1.55}
+#soundBtn{width:40px;height:40px;font-size:19px;background:rgba(255,255,255,.94)}
+/* プレイ中も音ON/OFF可: タイマー(幅104固定)の左隣に固定し重ならない */
+body[data-screen="racePanel"] #soundBtn{display:block;top:calc(22px + var(--sat));right:138px;width:40px;height:40px}
+#timer{width:104px;min-width:104px;font-size:20px;padding:5px 6px;white-space:nowrap}
+/* ランプ: 常に1行・固定高。個数はJS側で最大20に圧縮表示 */
+#lamps{display:flex;justify-content:center;align-items:center;gap:2px;height:20px;overflow:hidden;flex:1;min-width:0}
+.lamp{flex:0 1 13px;min-width:3px;width:auto;height:auto;aspect-ratio:1;max-height:13px;margin:0}
+/* ホーム */
+#homePanel{gap:9px}
+.nameRow{padding:6px 14px}
+.nameRow input{text-align:left;font-size:18px;padding:7px 2px}
+.nameRow input::placeholder,#inviteNameInput::placeholder{color:#9db4c6;font-weight:bold}
+.landLogo{display:none}
+.heroCard{padding:11px 14px 13px}
+.heroCard .heroTitle{font-size:21px;line-height:1.25}
+.heroDesc{margin:5px 0 2px;font-size:18px;font-weight:bold;color:var(--es-ink);line-height:1.4}
+.heroDesc span{display:block;white-space:nowrap}
+#bestLine{margin:3px 0 7px;font-size:14px;min-height:0}
+#bestLine:empty{display:none}
+.es-start-btn{padding-left:62px;white-space:nowrap}
+.es-start-btn::before{left:15px;width:32px}
+#soloBtn.es-start-btn{height:60px;font-size:24px}
+.tileGrid{gap:10px;padding:10px;grid-auto-rows:1fr}
+.modeTile{flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:96px;padding:9px 8px;text-align:center}
+.modeTile .tIcon{flex:none;width:40px;height:40px;border-radius:50%;display:flex;
+  align-items:center;justify-content:center;background:var(--es-red);font-size:21px;line-height:1}
+.modeTile:nth-child(even) .tIcon{background:var(--es-teal)}
+.modeTile .tMain{flex:none;min-width:0}
+.modeTile .tName{display:block;font-size:20px;line-height:1.2;white-space:nowrap}
+.modeTile .tSub{display:block;font-size:12px;line-height:1.3;min-height:0;white-space:nowrap;color:#5b7b99}
+.modeTile .tGo{display:none}
+/* 定型フッター常時3行 */
+.homeFoot{display:flex;flex-direction:column;align-items:center;gap:1px;flex-wrap:nowrap;
+  font-size:13px;line-height:1.5;color:#5b7b99;padding:1px 0 0;text-align:center}
+.homeFoot .footLine{white-space:nowrap}
+.homeFoot button{background:none;border:none;font:inherit;font-weight:bold;color:#0aa37e;cursor:pointer;padding:2px 3px}
+.homeFoot a{color:#0aa37e;font-weight:bold;text-decoration:none;padding:2px 1px}
+.homeFoot code{font-size:14px;letter-spacing:2px;font-weight:900;color:var(--es-ink)}
+.homeFoot #copyInviteBtn{background:#0aa37e;color:#fff;border-radius:999px;
+  padding:2px 11px;font-size:12px;margin-left:4px;vertical-align:1px}
+.homeFoot .footSmall{font-size:11.5px;color:#7d99b5}
+#playedCount{font-size:13px;font-weight:bold;color:#5b7b99;margin:0}
+/* シート */
+.sheet .lead{font-size:15px;line-height:1.6}
+.sheet .small{font-size:13.5px}
+.chipLabel{font-size:13px;margin:9px 0 5px}
+.chip{min-height:48px;font-size:16px;white-space:nowrap}
+.chipRow.genre{grid-template-columns:1fr 1fr;gap:7px}
+.chipRow.genre .chip{min-height:46px;padding:6px 4px;font-size:15px}
+.chipRow.genre .chip:first-child{grid-column:1/-1}
+#sheetLearn .btn{position:sticky;bottom:0;z-index:2;height:56px;
+  box-shadow:0 5px 0 #278038,0 -8px 14px rgba(255,255,255,.92)}
+#tourneyInfo{font-size:15.5px;line-height:1.65;margin:6px 0}
+.ruleList{margin:4px 0;padding:0;list-style:none;font-size:15px;line-height:1.65}
+.ruleList li{padding-left:1.15em;text-indent:-1.15em;margin:5px 0}
+.codeInput::placeholder{letter-spacing:2px;font-size:16px;color:#9db4c6}
+.rowBtns .btn{white-space:nowrap;font-size:17px;padding:13px 4px;min-width:0}
+#lobbyPanel .btn,#invitePanel .btn{height:auto;min-height:56px}
+#vsStartBtn{white-space:nowrap}
+/* 出題イラスト案A: クリーム単色地+乗算で白四角を溶かす+下端トラック帯 */
+#qImgWrap{background:#FFF6E8;border:3px solid var(--es-ink);border-radius:22px;
+  box-shadow:0 6px 0 rgba(23,58,94,.18)}
+#qImg{background:transparent;mix-blend-mode:multiply;
+  filter:saturate(1.14) contrast(1.05) brightness(1.01);
+  top:calc(46.5% - min(100cqw,100cqh) * var(--s) * var(--cy))}
+#qImgWrap::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;z-index:2;
+  background:linear-gradient(#fff 0 3px,transparent 3px),#E8834F;pointer-events:none}
+#qImgFallback{background:#FFF6E8}
+#zoomHint{bottom:30px;z-index:3}
+#floater{z-index:4;white-space:nowrap}
+.choice{background:#f7fcff}
+/* 結果 */
+#resultDetail{font-size:15px;line-height:1.55}
+.rank .nw{white-space:nowrap}
+.reviewCard .rImgWrap{position:relative;flex:none;width:76px;height:76px;overflow:hidden;
+  background:#FFF6E8;border:2.5px solid var(--es-ink);border-radius:12px}
+.reviewCard .rImgWrap img{width:100%;height:100%;object-fit:contain;display:block;
+  box-sizing:border-box;padding:3px 3px 12px;background:transparent;
+  mix-blend-mode:multiply;filter:saturate(1.14) contrast(1.05) brightness(1.01)}
+.reviewCard .rImgWrap::after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;
+  background:linear-gradient(#fff 0 2px,transparent 2px),#E8834F;pointer-events:none}
+.reviewCard .rMid{flex:1;min-width:0}
+#againBtn.es-start-btn{height:64px;font-size:22px;position:sticky;
+  bottom:calc(10px + var(--sab));z-index:5}
+/* 小さい高さ 375x667: 合計を667内に収める(バナー96+bunting18+名前46+hero約168
+   +タイル(84×2+gap10+padding20=198)+フッター約66+gaps36+app余白22=650) */
+@media (max-height:700px){
+  #banner.es-hero{height:96px}
+  .es-logo--banner,.es-logo--banner .es-logo__eigo,.es-logo--banner .es-logo__sprint{font-size:25px}
+  #banner .es-logo__sub{font-size:12.5px;padding:2px 13px}
+  .es-bunting{height:16px;margin-bottom:3px}
+  .nameRow input{padding:5px 2px}
+  .heroCard{padding:9px 12px 11px}
+  .heroDesc{font-size:17px}
+  #soloBtn.es-start-btn{height:54px;font-size:22px}
+  .modeTile{min-height:84px;padding:7px 6px}
+  .modeTile .tIcon{width:33px;height:33px;font-size:18px}
+  .modeTile .tName{font-size:19px}
+  .tileGrid{flex:none}
+  .homeFoot{line-height:1.42}
+}
+/* 横向き: バナー非表示でもタイトルを名前欄に小さく表示、フッターまで1画面 */
+@media (orientation:landscape) and (max-height:520px){
+  .es-bunting{display:none}
+  #homePanel{gap:8px}
+  .landLogo{display:block;flex:none;font-weight:900;font-size:16px;color:var(--es-ink);white-space:nowrap}
+  .landLogo b{color:var(--es-red)}
+  .nameRow{padding:4px 14px}
+  .heroCard{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 14px}
+  .heroCard .heroTitle{white-space:nowrap;font-size:19px}
+  .heroDesc{flex:1;margin:0;font-size:15px;line-height:1.35}
+  .heroDesc span{display:inline}
+  .heroDesc span+span::before{content:"　"}
+  #bestLine{margin:0;white-space:nowrap}
+  #soloBtn.es-start-btn{flex:none;width:230px;height:52px;font-size:21px}
+  .tileGrid{flex:none}
+  .modeTile{min-height:80px}
+  .modeTile .tIcon{width:32px;height:32px;font-size:17px}
+  .modeTile .tName{font-size:18px}
+  .homeFoot{line-height:1.38}
+  #resultPanel{grid-template-areas:"tape review" "chara review" "time review"
+    "detail review" "rank review" "again review" "home review"}
+  #resultPanel .es-goal-tape{grid-area:tape}
+  #resultChara{grid-area:chara}
+  #resultTime{grid-area:time}
+  #resultDetail{grid-area:detail}
+  #resultRanking{grid-area:rank}
+  #againBtn{grid-area:again}
+  #homeBtn{grid-area:home}
+  #reviewCards{grid-area:review;max-height:calc(100dvh - 44px);overflow-y:auto}
+}
+
+
+/* ===== 2026-12-17 追加修正(破壊チェック残件) =====
+   音ボタン再設計: レース上段の右端に「予約席」を確保する。
+   raceTop右padding 46px = 音40 + 隙間6。タイマーはその左に収まり、
+   ランプは残り幅に flex で縮むので、どちらにも重ならない。
+   音ボタンの右位置 = #app右padding14 + panel枠3.5 + racePanel右padding8
+   ≒ 26px + safe-area-right(--sar)。縦は raceTop(高さ44)中央に合わせる。
+   寸法: 縦375 内寸324 = ×44+隙6+ランプ122+隙6+タイマー100+予約46
+     → ランプ10個は (122-隙18)/10 = 10.4px で全個見える(従来は右約3個が隠れた)
+     縦390 内寸339 → ランプ137 → 11.9px
+     横844+ノッチ47×2 内寸699 → ランプ499(上限13px)、音は右73px位置で
+     タイマー右端118.5pxと隙間5.5px、safe-area(47)内にも収まる */
+#racePanel{padding-left:8px;padding-right:8px}
+.raceTop{gap:6px;padding-right:46px}
+body[data-screen="racePanel"] #soundBtn{top:calc(26px + var(--sat));right:calc(26px + var(--sar))}
+#timer{width:100px;min-width:100px;padding:5px 4px}
+/* 結果: 長いラベルでも割れない(字間2px→0.5px・21px・左padding54) */
+#againBtn.es-start-btn{font-size:21px;letter-spacing:.5px;padding-left:54px}
+#resultTime{white-space:nowrap}  /* 大きさは fitResultTime() が自動縮小 */
+/* 大会シート: 文節の塊(.nw)で折り返し、末尾孤立を防ぐ */
+#tourneyInfo{font-size:15px}
+/* ロビー: 「✅ コピーしました」がボタン内に収まる大きさに */
+#lobbyPanel .rowBtns .btn{font-size:15px;letter-spacing:0;padding-left:2px;padding-right:2px}
+/* フッター3行目: 定型文はそのまま、余白を確保 */
+.homeFoot .footSmall{font-size:11px;letter-spacing:-.2px}
+/* イラスト: 中心を「トラック帯22pxを除いた領域」の中央に置く。
+   最大化率の上限は applyBbox() がカード高さに応じて決める */
+#qImg{top:calc((100cqh - 22px) / 2 - min(100cqw,100cqh) * var(--s) * var(--cy))}
+/* 横向きタイトル: 説明は2行固定(文節で割らない)。ベスト表示時は
+   タイトルの下に置き、説明の幅を奪わない */
+@media (orientation:landscape) and (max-height:520px){
+  .heroCard{display:grid;grid-template-columns:auto 1fr auto;
+    grid-template-rows:1fr 1fr;
+    grid-template-areas:"title desc solo" "best desc solo";
+    align-items:center;column-gap:12px;row-gap:2px}
+  .heroCard .heroTitle{grid-area:title;align-self:end}
+  .heroDesc{grid-area:desc;font-size:14.5px;line-height:1.35}
+  .heroDesc span{display:block}
+  .heroDesc span+span::before{content:none}
+  #bestLine{grid-area:best;align-self:start}
+  #soloBtn.es-start-btn{grid-area:solo;width:210px;padding-left:54px;letter-spacing:1px}
+}
 </style>
 </head>
 <body>
@@ -827,24 +1007,25 @@ body[data-screen="racePanel"] .es-bunting,body[data-screen="resultPanel"] .es-bu
 
   <div id="homePanel">
     <div class="nameRow">
-      <span class="pen">✏️</span>
-      <input type="text" id="nameInput" maxlength="12" placeholder="なまえ">
+      <span class="landLogo">EIGO <b>SPRINT!</b></span><span class="pen">✏️</span>
+      <input type="text" id="nameInput" maxlength="12" placeholder="なまえを入れてね" aria-label="なまえ">
     </div>
     <div class="heroCard">
       <div class="heroTitle">🏆 今日の10問</div>
+      <p class="heroDesc"><span>絵を見て、正しい英語をタップ！</span><span>10問のタイムを競うレース</span></p>
       <p class="small" id="bestLine"></p>
       <button class="es-start-btn" id="soloBtn">▶ スタート</button>
     </div>
     <div class="tileGrid">
-      <button class="modeTile learn" data-sheet="sheetLearn"><span class="bibNum">2</span><span class="tMain"><span class="tName">学習</span><span class="tSub">ひとり</span></span><span class="tGo">▶</span></button>
-      <button class="modeTile vs" data-sheet="sheetVs"><span class="bibNum">3</span><span class="tMain"><span class="tName">対戦</span><span class="tSub">2〜4人</span></span><span class="tGo">▶</span></button>
-      <button class="modeTile tourney" data-sheet="sheetTourney"><span class="bibNum">4</span><span class="tMain"><span class="tName">大会</span><span class="tSub" id="tourneyTileSub">2時間に1回</span></span><span class="tGo">▶</span></button>
-      <button class="modeTile surv" data-sheet="sheetSurv"><span class="bibNum">5</span><span class="tMain"><span class="tName">サバイバル</span><span class="tSub" id="survTileSub">ライバルとレース</span></span><span class="tGo">▶</span></button>
+      <button class="modeTile learn" data-sheet="sheetLearn"><span class="tIcon">📚</span><span class="tMain"><span class="tName">学習</span><span class="tSub">ひとりで練習</span></span></button>
+      <button class="modeTile vs" data-sheet="sheetVs"><span class="tIcon">⚔️</span><span class="tMain"><span class="tName">対戦</span><span class="tSub">友だちと勝負</span></span></button>
+      <button class="modeTile tourney" data-sheet="sheetTourney"><span class="tIcon">👑</span><span class="tMain"><span class="tName">大会</span><span class="tSub">みんなで同時スタート</span></span></button>
+      <button class="modeTile surv" data-sheet="sheetSurv"><span class="tIcon">🔥</span><span class="tMain"><span class="tName">サバイバル</span><span class="tSub">ライバルに勝ち続けよう</span></span></button>
     </div>
     <div class="homeFoot">
-      <span id="playedCount"></span>
-      <button type="button" data-sheet="sheetRule">📖 ルール</button>
-      <button type="button" data-sheet="sheetAbout">制作・お問い合わせ</button>
+      <div class="footLine"><span id="playedCount">👥 遊んだ人数 …</span> ・ <button type="button" data-sheet="sheetRule">📖 ルール</button> ・ <a href="mailto:november11@muse.ai?subject=EIGO%20SPRINT%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6">✉️ お問い合わせ</a></div>
+      <div class="footLine">made with <a href="https://muse.ai" target="_blank" rel="noopener">Muse</a>　<span class="nw">招待コード <code>QAKRNR</code><button type="button" id="copyInviteBtn">コピー</button></span></div>
+      <div class="footLine footSmall"><span class="nw">Settings &gt; Redeem token</span>で48時間以内 ・ 制作：ryuichi umeda</div>
     </div>
   </div>
 
@@ -920,7 +1101,7 @@ body[data-screen="racePanel"] .es-bunting,body[data-screen="resultPanel"] .es-bu
     <p class="lead">ランダム10問、友だちとタイム勝負。</p>
     <button class="btn red" id="createRoomBtn">部屋を作る</button>
     <div class="rowBtns">
-      <input type="text" id="joinCode" class="codeInput" maxlength="3" inputmode="numeric" placeholder="123" style="flex:1;">
+      <input type="text" id="joinCode" class="codeInput" maxlength="3" inputmode="numeric" placeholder="部屋番号" aria-label="部屋番号" style="flex:1;">
       <button class="btn" id="joinRoomBtn" style="flex:1;">部屋に入る</button>
     </div>
     <p class="small" id="roomMsg"></p>
@@ -929,33 +1110,28 @@ body[data-screen="racePanel"] .es-bunting,body[data-screen="resultPanel"] .es-bu
     <button class="sheetClose" aria-label="閉じる">×</button>
     <h2>👑 大会</h2>
     <p id="tourneyInfo">読み込み中…</p>
-    <button class="btn purple" id="tourneyBtn">エントリーする</button>
-    <p class="small">8人で締め切り。集まらなければ不成立でエントリー権は戻ります</p>
+    <button class="btn purple" id="tourneyBtn" disabled>エントリーする</button>
+    <p class="small"><span class="nw">人数が集まらなければ不成立。</span><span class="nw">エントリー権は戻ります。</span></p>
     <div id="tourneyResult"></div>
   </section>
   <section class="sheet" id="sheetSurv">
     <button class="sheetClose" aria-label="閉じる">×</button>
     <h2>🔥 サバイバル</h2>
-    <p class="lead">仮想ライバルとレース。勝つたびに相手が速くなります。</p>
+    <p class="lead">勝つたびに相手が速くなるレース</p>
     <p class="small" id="survBestLine"></p>
     <button class="btn orange" id="survBtn">▶ サバイバルスタート</button>
   </section>
   <section class="sheet" id="sheetRule">
     <button class="sheetClose" aria-label="閉じる">×</button>
     <h2>📖 ルール</h2>
-    <p>・トーナメントと練習の問題は毎日新しい10問（みんな同じ問題です）<br>・学習モードと対戦はランダム出題<br>・間違えると+0.5秒、その問題のまま再挑戦<br>・正解すると英語の音声も流れます<br>・対戦とトーナメントは全員同じ問題・同じ並びで公平に勝負<br>・サバイバルは勝つたびにCPUが速くなります</p>
-  </section>
-  <section class="sheet" id="sheetAbout">
-    <button class="sheetClose" aria-label="閉じる">×</button>
-    <h2>制作・お問い合わせ</h2>
-    <!-- rtoy-footer: 問い合わせ＋Muse紹介 -->
-      <div class="rtoy-footer" style="margin:18px auto 10px;max-width:520px;text-align:center;font-size:12px;line-height:1.9;color:#23405c;padding:10px 12px;border:1px solid rgba(35,64,92,.25);border-radius:14px;background:rgba(255,255,255,.92)">
-        制作：ryuichi umeda　<a href="mailto:november11@muse.ai?subject=EIGO%20SPRINT%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6" style="color:#0aa37e;font-weight:700">✉️ お問い合わせ</a><br>
-        このゲームは <b>Muse</b> で作りました。あなたも作ってみませんか？<br>
-        <a href="https://muse.ai" target="_blank" rel="noopener" style="color:#0aa37e;font-weight:700">Museを始める</a>　招待コード <code style="font-size:15px;letter-spacing:2px;font-weight:700">QAKRNR</code>
-        <button type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText('QAKRNR').then(()=>this.textContent='コピー済み').catch(()=>{})" style="margin-left:4px;padding:2px 10px;border-radius:999px;border:1px solid rgba(35,64,92,.25);background:#0aa37e;color:#fff;font-weight:700;cursor:pointer">コピー</button><br>
-        <small>アプリの設定 ＞ Redeem token に入力（加入後48時間以内）</small>
-      </div>
+    <ul class="ruleList">
+      <li>・今日の10問は毎日新しい10問（みんな同じ問題です）</li>
+      <li>・大会も全員同じ問題・同じ並びで公平に勝負</li>
+      <li>・学習と対戦はランダム出題</li>
+      <li>・間違えると<span class="nw">+0.5秒</span>、その問題のまま再挑戦</li>
+      <li>・正解すると英語の音声が流れます</li>
+      <li>・サバイバルは勝つたびにライバルが速くなります</li>
+    </ul>
   </section>
 
   <div id="invitePanel" class="panel mVs hidden">
@@ -963,7 +1139,7 @@ body[data-screen="racePanel"] .es-bunting,body[data-screen="resultPanel"] .es-bu
     <p>部屋番号：<b id="inviteCode"></b></p>
     <p class="small" id="inviteStatus">部屋を確認しています…</p>
     <label class="small">あなたの名前</label>
-    <input type="text" id="inviteNameInput" maxlength="12" placeholder="なまえ">
+    <input type="text" id="inviteNameInput" maxlength="12" placeholder="なまえを入れてね" aria-label="なまえ">
     <button class="btn red" id="inviteJoinBtn">この部屋に入る</button>
     <p class="small" id="inviteMsg"></p>
     <button class="btn gray" id="inviteCancelBtn">トップへ戻る</button>
@@ -974,8 +1150,8 @@ body[data-screen="racePanel"] .es-bunting,body[data-screen="resultPanel"] .es-bu
     <p class="center" style="margin:2px 0;">部屋番号<br><span id="lobbyCode" style="font-size:40px;font-weight:bold;letter-spacing:6px;color:#c73e3e;"></span></p>
     <p class="small" id="lobbyInviteLink" style="word-break:break-all;background:#f0f8ff;border:2px solid #cfe8fb;border-radius:10px;padding:8px 10px;"></p>
     <div class="rowBtns">
-      <button class="btn" id="shareRoomBtn" style="flex:1;">📤 招待リンクを送る</button>
-      <button class="btn gray" id="copyRoomBtn" style="flex:1;">🔗 リンクをコピー</button>
+      <button class="btn" id="shareRoomBtn" style="flex:1;">📤 招待を送る</button>
+      <button class="btn gray" id="copyRoomBtn" style="flex:1;">🔗 リンクコピー</button>
     </div>
     <ul class="plist" id="lobbyPlayers"></ul>
     <button class="btn green" id="vsStartBtn">▶ レーススタート（ホスト）</button>
@@ -987,13 +1163,13 @@ body[data-screen="racePanel"] .es-bunting,body[data-screen="resultPanel"] .es-bu
     <div class="raceTop">
       <button id="quitRaceBtn" aria-label="やめる">×</button>
       <div id="lamps"></div>
-      <div id="timer">0.00</div>
+      <div id="timer">0.00秒</div>
     </div>
     <div id="stage"><div id="medalStamp"></div>
       <div id="stageCenter">
         <div id="lanes"></div>
         <div id="qProgress">Q1 / 10</div>
-        <div id="qCard"><div id="qImgWrap"><img id="qImg" alt="question" draggable="false"><div id="qImgFallback" class="hidden"></div><div id="floater">+0.5s</div><div id="zoomHint" aria-hidden="true">🔍</div></div></div>
+        <div id="qCard"><div id="qImgWrap"><img id="qImg" alt="question" draggable="false"><div id="qImgFallback" class="hidden"></div><div id="floater">+0.5秒</div><div id="zoomHint" aria-hidden="true">🔍</div></div></div>
         <div id="choices"></div>
       </div>
     </div>
@@ -1007,7 +1183,7 @@ body[data-screen="racePanel"] .es-bunting,body[data-screen="resultPanel"] .es-bu
     <p class="center" id="resultDetail"></p>
     <div id="resultRanking"></div>
     <div id="reviewCards"></div>
-    <button class="es-start-btn" id="againBtn">もう一度（ひとり）</button>
+    <button class="es-start-btn" id="againBtn">▶ もう一度</button>
     <button class="btn" id="homeBtn">トップへ</button>
   </div>
 </div>
@@ -3111,11 +3287,36 @@ function speak(en) {
 /* ---------- play counter ---------- */
 (async () => {
   try {
-    const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/app_hit', { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_app: 'eigo-sprint' }) });
-    const n = await r.json();
-    if (typeof n === 'number') $('playedCount').textContent = '🎮 みんなで ' + n + ' 回遊んだよ（のべ）';
-  } catch (e) {}
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), 8000);
+    let n;
+    try {
+      const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/app_hit', { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_app: 'eigo-sprint' }), signal: ctl.signal });
+      if (!r.ok) throw new Error('counter ' + r.status);
+      n = await r.json();
+    } finally { clearTimeout(to); }
+    // 異常値(負数・小数・文字列など)は表示しない
+    $('playedCount').textContent = '👥 遊んだ人数 ' +
+      (Number.isInteger(n) && n >= 0 ? n.toLocaleString('ja-JP') : '—');
+  } catch (e) { $('playedCount').textContent = '👥 遊んだ人数 —'; }
 })();
+/* 招待コードコピー(定型フッター): clipboard不可時は旧方式→promptの順に救済 */
+$('copyInviteBtn').onclick = async () => {
+  const btn = $('copyInviteBtn');
+  let ok = false;
+  try { await navigator.clipboard.writeText('QAKRNR'); ok = true; } catch (e) {}
+  if (!ok) {
+    const ta = document.createElement('textarea');
+    try {
+      ta.value = 'QAKRNR'; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      ok = document.execCommand('copy');
+    } catch (e) {} finally { ta.remove(); }
+  }
+  if (!ok) { prompt('招待コードをコピーしてね', 'QAKRNR'); return; }
+  btn.textContent = 'コピー済み';
+  setTimeout(() => { btn.textContent = 'コピー'; }, 2000);
+};
 </script>
 <script>
 /* ================= UI module (ui.js 貼り込み) ================= */
@@ -3145,20 +3346,45 @@ window.EigoUI = (() => {
   }
   // word = WORDS の1要素 [en, ja, imgKey?]。src を差し替える前に呼ぶと
   // 拡大率が先に決まり、表示の跳ねが起きない。
+  let lastBbox = null; // {imgEl, word} 回転・リサイズ時の再計算用
   function applyBbox(imgEl, word) {
     if (!imgEl) return;
+    lastBbox = { imgEl, word };
     const key = word && (word[2] || word[0]);
     const b = bboxMap && key && bboxMap[key];
-    if (!b) { imgEl.style.setProperty('--s', 1);
-              imgEl.style.setProperty('--cx', .5);
-              imgEl.style.setProperty('--cy', .5); return; }
+    // カード実寸: 下端トラック帯22px + 上下の余白4pxずつを除いた
+    // 領域に絵(bbox)が収まる拡大率にする。カードが低い(4人対戦など)
+    // ときは自動で少し縮み、帯に潜らない。中心はCSS側で帯を除いた
+    // 領域の中央に置く。
+    const wrap = imgEl.parentElement;
+    const W = wrap ? wrap.clientWidth : 0, H = wrap ? wrap.clientHeight : 0;
+    const base = Math.min(W, H);
+    if (!b) {
+      const s = base > 0 ? Math.min(1, (W - 10) / base, (H - 30) / base) : 1;
+      imgEl.style.setProperty('--s', s >= 1 ? 1 : Math.max(0.1, s).toFixed(3));
+      imgEl.style.setProperty('--cx', .5);
+      imgEl.style.setProperty('--cy', .5); return;
+    }
     const bw = b[2] - b[0], bh = b[3] - b[1];
-    // 中身の最大辺が枠の96%になる拡大率。上限2.3(小さい中身の荒れ防止)
-    const s = Math.min(2.3, 0.96 / Math.max(bw, bh));
-    imgEl.style.setProperty('--s', s.toFixed(3));
+    // 中身の最大辺が枠の88%になる拡大率。上限2.3(小さい中身の荒れ防止)
+    let s = Math.min(2.3, 0.88 / Math.max(bw, bh));
+    if (base > 0 && bw > 0 && bh > 0) {
+      s = Math.min(s, (W - 10) / (bw * base), (H - 30) / (bh * base));
+    }
+    imgEl.style.setProperty('--s', Math.max(0.1, s).toFixed(3));
     imgEl.style.setProperty('--cx', ((b[0] + b[2]) / 2).toFixed(4));
     imgEl.style.setProperty('--cy', ((b[1] + b[3]) / 2).toFixed(4));
   }
+  let bboxResizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(bboxResizeTimer);
+    bboxResizeTimer = setTimeout(() => {
+      if (!lastBbox) return;
+      const wrap = lastBbox.imgEl.parentElement;
+      if (wrap && wrap.classList.contains('zooming')) return; // 拡大中は触らない
+      if (wrap && wrap.clientHeight > 0) applyBbox(lastBbox.imgEl, lastBbox.word);
+    }, 120);
+  });
 
   /* ---------- 長押し拡大(タイマーは止めない) ----------
      280ms長押しで .zooming、離す/キャンセルで戻る。
@@ -3292,15 +3518,18 @@ window.EigoUI = (() => {
     if (!list.length) return;
     const title = document.createElement('div');
     title.className = 'reviewTitle';
-    title.textContent = missed.length ? '🔁 まちがえた単語' : '✨ 全問正解！今日の単語';
+    title.textContent = missed.length ? '🔁 まちがえた単語' : '✨ 全問正解！';
     el.appendChild(title);
     list.forEach(w => {
       const card = document.createElement('div'); card.className = 'reviewCard';
+      const imgWrap = document.createElement('span'); imgWrap.className = 'rImgWrap';
       const img = document.createElement('img');
       img.src = (typeof imgOf === 'function') ? imgOf(w) : 'img/' + (w[2] || w[0]) + '.png';
       img.alt = '';
-      const mid = document.createElement('div');
-      mid.innerHTML = '<div class="rWord">' + esc(w[0]) + '</div>' +
+      imgWrap.appendChild(img);
+      const mid = document.createElement('div'); mid.className = 'rMid';
+      const wSize = w[0].length > 17 ? 15 : w[0].length > 13 ? 18 : 23;
+      mid.innerHTML = '<div class="rWord" style="font-size:' + wSize + 'px">' + esc(w[0]) + '</div>' +
                       '<div class="rJa">' + esc(w[1]) + '</div>';
       const sp = document.createElement('button');
       sp.className = 'rSpeak'; sp.textContent = '♪';
@@ -3311,7 +3540,7 @@ window.EigoUI = (() => {
               u.lang = 'en-US'; u.rate = 0.92;
               speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
       });
-      card.append(img, mid, sp);
+      card.append(imgWrap, mid, sp);
       el.appendChild(card);
     });
   }
@@ -3402,15 +3631,20 @@ function stopRaceLocal() {
   if (typeof EigoUI !== 'undefined') EigoUI.clearLanes();
 }
 function lampsHtml(prog, total, done) {
+  /* 20問超は20個に圧縮表示(折り返しで絵カードを圧迫しない・高さ固定) */
+  const disp = Math.min(total, 20);
+  const filled = total > 0 ? Math.round(Math.min(prog, total) / total * disp) : 0;
   let s = '';
-  for (let i = 0; i < total; i++) s += '<span class="lamp' + (i < prog ? ' on' : '') + '"></span>';
+  for (let i = 0; i < disp; i++) s += '<span class="lamp' + (i < filled ? ' on' : '') + '"></span>';
   return s + (done ? ' 🏁' : '');
 }
 function renderMyLamps() {
   if (!race) { $('lamps').innerHTML = ''; return; }
   if (race.mode === 'vs' || race.mode === 'survival') { $('lamps').innerHTML = ''; return; }
-  if (race.timeLimitMs) { $('lamps').innerHTML = lampsHtml(Math.min(race.idx, 30), Math.min(Math.max(race.idx, 10), 30), false); return; }
-  $('lamps').innerHTML = lampsHtml(race.idx, race.questions.length, false);
+  const lampTotal = race.timeLimitMs ? 20 : race.questions.length;
+  $('lamps').style.gap = lampTotal > 10 ? '1px' : '2px';
+  // 制限時間は個数固定(20)でレイアウトがずれない
+  $('lamps').innerHTML = lampsHtml(race.timeLimitMs ? Math.min(race.idx, 20) : race.idx, lampTotal, false);
 }
 function startRun(opts) {
   // opts: {mode, seed, pool?, count?, timeLimitMs?, onProgress, onFinish, onState?,
@@ -3433,7 +3667,7 @@ function startRun(opts) {
            startAt: 0, finished: false, locked: true, qSeq: 0, gen, mistakeWords: [] };
   window.lastRunOpts = (opts.mode === 'solo' || (opts.mode || '').startsWith('learn')) ? opts : null;
   $('qProgress').textContent = opts.timeLimitMs ? '⌛ 制限時間チャレンジ' : 'Q1 / ' + questions.length;
-  $('timer').textContent = opts.timeLimitMs ? (opts.timeLimitMs / 1000).toFixed(0) : '0.00';
+  $('timer').textContent = opts.timeLimitMs ? (opts.timeLimitMs / 1000).toFixed(0) + '秒' : '0.00秒';
   renderMyLamps();
   if (race.idx >= questions.length) { // 復帰防御: 既に全問終了
     race.startAt = performance.now() - (opts.goAtEpoch ? Math.max(0, Date.now() - opts.goAtEpoch) : 0);
@@ -3456,7 +3690,7 @@ function tickTimer() {
   const elapsed = performance.now() - race.startAt + race.penaltyMs;
   if (race.timeLimitMs) {
     const remain = Math.max(0, race.timeLimitMs - elapsed);
-    $('timer').textContent = (remain / 1000).toFixed(1);
+    $('timer').textContent = (remain / 1000).toFixed(1) + '秒';
     const remainSec = Math.ceil(remain / 1000);
     if (remainSec <= 5 && remainSec > 0 && race._tickSec !== remainSec) {
       race._tickSec = remainSec; EigoMusic.tick();
@@ -3464,7 +3698,7 @@ function tickTimer() {
     if (remain <= 0) finishRun();
     return;
   }
-  $('timer').textContent = fmt(elapsed);
+  $('timer').textContent = fmt(elapsed) + '秒';
 }
 function renderQuestion() {
   if (!race || race.finished) return;
@@ -3528,12 +3762,13 @@ function finishRun() {
     EigoMusic.result('win');
     showResult(0, '', '');
     $('resultTime').textContent = race.idx + ' 問 正解！';
-    $('resultDetail').textContent = (race.genreLabel || '🌈 すべて') + '｜制限時間 ' + (race.timeLimitMs / 1000) + ' 秒｜ミス ' + race.mistakes + ' 回';
+    fitResultTime();
+    $('resultDetail').textContent = (race.genreLabel || '🌈 すべて') + '｜ミス' + race.mistakes + '回';
     return;
   }
   if (race.mode === 'learn-ta') {
     EigoMusic.result('win');
-    showResult(total, (race.genreLabel || '🌈 すべて') + '｜' + race.questions.length + '問タイムアタック｜ミス ' + race.mistakes + ' 回（ペナルティ +' + fmt(race.mistakes * 500) + '秒）');
+    showResult(total, (race.genreLabel || '🌈 すべて') + '｜ミス' + race.mistakes + '回');
     return;
   }
   if (race.mode === 'solo') {
@@ -3542,7 +3777,7 @@ function finishRun() {
     const isBest = !prev || total < prev;
     if (isBest) storeSet(key, total);
     EigoMusic.result(prev && total < prev ? 'best' : 'win');
-    showResult(total, 'ミス ' + race.mistakes + ' 回（ペナルティ +' + fmt(race.mistakes * 500) + '秒）' + (prev && total < prev ? '　🎉 今日のベスト更新！' : ''));
+    showResult(total, 'ミス' + race.mistakes + '回' + (prev && total < prev ? '・🎉 今日のベスト更新！' : ''));
     updateBestLine();
     return;
   }
@@ -3551,14 +3786,25 @@ function finishRun() {
 }
 let survNext = null;
 let vsResultMode = false; // true while the result screen belongs to an online room (rematch / leave)
+/* 結果の大文字(タイム/「nレース突破！」等)が1行に収まるまで自動縮小 */
+function fitResultTime() {
+  const el = $('resultTime');
+  el.style.removeProperty('font-size');
+  let s = 52;
+  while (s > 26 && el.clientWidth > 0 && el.scrollWidth > el.clientWidth) {
+    s -= 2;
+    el.style.setProperty('font-size', s + 'px', 'important');
+  }
+}
 function showResult(total, detail, rankingHtml) {
   showPanel('resultPanel');
   $('resultChara').innerHTML = '';
   survNext = null;
   vsResultMode = false;
-  $('againBtn').textContent = 'もう一度（ひとり）';
+  $('againBtn').textContent = '▶ もう一度';
   $('homeBtn').textContent = 'トップへ';
-  $('resultTime').textContent = fmt(total) + ' 秒';
+  $('resultTime').textContent = fmt(total) + '秒';
+  fitResultTime();
   $('resultDetail').textContent = detail || '';
   $('resultRanking').innerHTML = rankingHtml || '';
   if (typeof EigoUI !== 'undefined') EigoUI.renderReview(race);
@@ -3584,7 +3830,7 @@ $('homeBtn').onclick = async () => {
 };
 function updateBestLine() {
   const b = +(storeGet('es_best_' + jstDateStr()) || 0);
-  $('bestLine').textContent = b ? '今日のあなたのベスト：' + fmt(b) + ' 秒' : '';
+  $('bestLine').textContent = b ? '今日のベスト ' + fmt(b) + '秒' : '';
 }
 updateBestLine();
 $('soloBtn').onclick = () => { storeSet('es_name', myName()); startRun({ mode: 'solo', seed: 'solo-' + jstDateStr() }); };
@@ -3811,7 +4057,7 @@ function renderVs() {
     const sBtn = $('vsStartBtn');
     sBtn.style.display = iAmHost ? '' : 'none';
     sBtn.disabled = vsState.players.length < 2;
-    sBtn.textContent = vsState.players.length < 2 ? '▶ あと1人そろったらスタートできます' : '▶ レーススタート（ホスト）';
+    sBtn.textContent = vsState.players.length < 2 ? 'あと1人でスタートできます' : '▶ レーススタート';
     $('lobbyWait').style.display = iAmHost ? 'none' : '';
   } else if (vsState.phase === 'racing') {
     renderTracks();
@@ -3826,11 +4072,11 @@ function renderVs() {
       const rank = sorted.findIndex(p => p.id === myId) + 1;
       EigoMusic.result(me.done && rank === 1 ? 'win' : 'lose');
       showResult(me.done ? me.timeMs : 0,
-        me.done ? vsState.players.length + '人中 ' + rank + ' 位！' : '切断のためDNF',
+        me.done ? vsState.players.length + '人中' + rank + '位！' : '切断のためDNF',
         sorted.map((p, i) => '<p class="rank">' + (i + 1) + '位　' + escapeHtml(p.name) + '　' +
-          (p.done ? fmt(p.timeMs) + '秒' : '切断') + '</p>').join(''));
+          '<span class="nw">' + (p.done ? fmt(p.timeMs) + '秒' : '切断') + '</span></p>').join(''));
       vsResultMode = true;
-      $('againBtn').textContent = '🔁 再戦する（待機画面へ）';
+      $('againBtn').textContent = '🔁 再戦する';
       $('homeBtn').textContent = '退室してトップへ';
       const winner = sorted[0];
       if (winner && winner.done) {
@@ -3845,7 +4091,7 @@ function renderVs() {
       $('qProgress').classList.add('showMsg');
       $('qProgress').textContent = '🏁 ゴール！' +
         (waiting.length ? waiting.map(p => p.name + 'さん').join('、') + 'を待ってね…' : '結果を出しています…');
-      $('timer').textContent = fmt(me.timeMs || 0);
+      $('timer').textContent = fmt(me.timeMs || 0) + '秒';
       $('choices').innerHTML = '';
     }
   } else if (vsState.phase === 'closed') {
@@ -3853,16 +4099,16 @@ function renderVs() {
   }
 }
 let surv = null;
+/* ライバル名は動物名のみ(Lv.等の数字・接頭辞を付けない) */
+function cpuAnimalName() { return ['うさぎ', 'あおいとり', 'かえる', 'ひよこ'][(surv ? surv.cpuIdx : 1) % 4]; }
 function updateSurvBest() {
   const b = +(storeGet('es_survival_best') || 0);
-  $('survBestLine').textContent = b ? 'これまでの最高：' + b + ' レース突破！' : '';
-  const tile = $('survTileSub');
-  if (tile) tile.textContent = b ? '最高 ' + b + ' レース突破' : 'ライバルとレース';
+  $('survBestLine').textContent = b ? 'これまでの最高：' + b + 'レース突破！' : '';
 }
 function renderSurvTracks() {
   if (!surv) return;
   const me = { id: myId, name: myName(), prog: race ? race.idx : 0, done: surv.myDone };
-  const cpu = { id: 'cpu', name: 'CPU Lv.' + surv.level, prog: surv.cpuProg, done: surv.cpuProg >= 10 };
+  const cpu = { id: 'cpu', name: cpuAnimalName(), prog: surv.cpuProg, done: surv.cpuProg >= 10 };
   const myMedal = surv.myDone && surv.cpuProg < 10 ? '🥇' : null;
   const cpuMedal = cpu.done && !surv.myDone ? '🥇' : null;
   if (myMedal && !medalSeen.me) showMedalStamp(myMedal, true);
@@ -3890,11 +4136,11 @@ function startSurvival(level) {
       if (cleared > prevBest) storeSet('es_survival_best', cleared);
       updateSurvBest();
       EigoMusic.result(cleared > prevBest && prevBest > 0 ? 'best' : 'win');
-      showResult(total, '🔥 レース' + level + ' 勝った！次はもっと速いよ');
+      showResult(total, '🔥 勝った！つぎはもっと速いよ');
       $('resultChara').innerHTML = '<div class="big"><span class="crown">👑</span>' + runnerSvg(0) + '</div>' +
         '<div class="winName">' + escapeHtml(myName()) + ' の勝ち！🎉</div>';
       survNext = level + 1;
-      $('againBtn').textContent = '▶ 次のレースへ（Lv.' + (level + 1) + '）';
+      $('againBtn').textContent = '▶ 次のレースへ';
     } });
   renderSurvTracks();
   surv.timer = setInterval(() => {
@@ -3912,10 +4158,11 @@ function startSurvival(level) {
         EigoMusic.result('lose');
         race.finished = true; race.locked = true; clearInterval(race.timerId);
         const cleared = level - 1;
-        showResult(Math.round(elapsed), '💦 レース' + level + ' で負けちゃった… ' + cleared + ' レース突破！');
-        $('resultTime').textContent = cleared + ' レース突破！';
+        showResult(Math.round(elapsed), '💦 負けちゃった…');
+        $('resultTime').textContent = cleared + 'レース突破！';
+        fitResultTime();
         $('resultChara').innerHTML = '<div class="big"><span class="crown">👑</span>' + runnerSvg(surv.cpuIdx) + '</div>' +
-          '<div class="winName">CPU Lv.' + level + ' の勝ち！</div>';
+          '<div class="winName">' + cpuAnimalName() + ' の勝ち！</div>';
         survNext = 1;
         $('againBtn').textContent = '▶ もう一度サバイバル';
       }
@@ -4251,7 +4498,7 @@ $('shareRoomBtn').onclick = async () => {
 $('copyRoomBtn').onclick = async () => {
   if (!vsRoom) return;
   const url = currentInviteUrl();
-  try { await navigator.clipboard.writeText(url); $('copyRoomBtn').textContent = '✅ コピーしました'; setTimeout(() => { $('copyRoomBtn').textContent = '🔗 リンクをコピー'; }, 2000); }
+  try { await navigator.clipboard.writeText(url); $('copyRoomBtn').textContent = '✅ コピーしました'; setTimeout(() => { $('copyRoomBtn').textContent = '🔗 リンクコピー'; }, 2000); }
   catch (e) { prompt('このリンクをコピーして送ってね', url); }
 };
 
@@ -4285,8 +4532,8 @@ async function checkInvite() {
   const decision = joinDecision(row, myId, Date.now());
   const count = row && row.state && row.state.players ? row.state.players.length : 0;
   const status = {
-    join: '現在' + count + ' / ' + ROOM_MAX_PLAYERS + '人。名前を入れて入室してね！',
-    rejoin: 'あなたはこの部屋のメンバーです（現在' + count + ' / ' + ROOM_MAX_PLAYERS + '人）。',
+    join: '現在' + count + '人。名前を入れて入室してね！',
+    rejoin: 'あなたはこの部屋のメンバーです（現在' + count + '人）。',
     'rejoin-racing': 'レース中の部屋です。名前を入れて、続きから戻ってね！',
     'rejoin-done': 'あなたはゴール済みです。部屋に戻って結果を見てね！',
     notfound: JOIN_FAIL_MSG.notfound,
@@ -4373,7 +4620,7 @@ async function submitTourneyResult(key, total, opts) {
   storeSet('es_tourney_pending', JSON.stringify({ slot: key, total }));
   if (!silent) {
     EigoMusic.result('win');
-    showResult(total, 'トーナメントのタイムを記録しています…', '');
+    showResult(total, '大会のタイムを記録しています…', '');
   }
   try {
     const r = await updateTourneyLocked(key, s => {
@@ -4382,7 +4629,7 @@ async function submitTourneyResult(key, total, opts) {
     });
     if (r.ok || (r.state && r.state.results[myId] != null)) {
       storeRemove('es_tourney_pending');
-      if (!silent) $('resultDetail').textContent = 'トーナメントのタイムを記録しました！';
+      if (!silent) $('resultDetail').textContent = '大会のタイムを記録しました！';
     } else if (!silent) {
       $('resultDetail').textContent = '記録が混み合っています。トップに戻ると自動で再送します。';
     }
@@ -4451,21 +4698,24 @@ function renderTourney() {
   const mine = entries.some(e => e.id === myId);
   const startMs = tourneySlot.start.getTime() - 9 * 3600 * 1000;
   const isNext = (st === 'entry' || st === 'full');
-  let html = (isNext ? '次回：<b>' + slotLabel(tourneySlot.start) + ' スタート</b>（あと ' +
-      Math.max(0, Math.ceil((startMs - Date.now()) / 60000)) + ' 分）'
-    : '今回：<b>' + slotLabel(tourneySlot.start) + ' スタート</b>') +
-    '<br>エントリー：<b>' + entries.length + ' / 8人</b>';
+  const minsLeft = Math.max(0, Math.ceil((startMs - Date.now()) / 60000));
+  const waitLabel = minsLeft >= 105 ? 'あと約2時間' : minsLeft >= 75 ? 'あと約1時間半'
+    : minsLeft >= 45 ? 'あと約1時間' : minsLeft >= 25 ? 'あと約30分' : 'まもなくスタート';
+  let html = (isNext ? '<span class="nw">次回：<b>' + slotLabel(tourneySlot.start) + ' スタート</b></span> <span class="nw">（' + waitLabel + '）</span>'
+    : '<span class="nw">今回：<b>' + slotLabel(tourneySlot.start) + ' スタート</b></span>') +
+    '<br><span class="nw">エントリー：<b>' + entries.length + '人</b></span>' +
+    (entries.length < 8 ? ' <span class="nw">（あと' + (8 - entries.length) + '人）</span>' : '');
   if (entries.length) html += '<br>' + entries.map(e => escapeHtml(e.name)).join('、');
   btn.disabled = false; btn.textContent = 'エントリーする'; btn.onclick = enterTourney;
   if (st === 'full') { html += '<br><span class="tag full">満員・締め切り</span>'; btn.disabled = true; }
   if (mine && st === 'entry') { html += '<br><span class="tag open">エントリー済み（予約中）</span>'; btn.disabled = true; btn.textContent = 'エントリー済み'; }
   if (myTourneyUsedToday() && !mine) { btn.disabled = true; btn.textContent = '今日は参加済みです'; }
-  if (st === 'void') html += '<br>この回は人数が集まらず<b>不成立</b>でした。次の回にエントリーできます。';
+  if (st === 'void') html += '<br><span class="nw">この回は人数が集まらず</span><span class="nw"><b>不成立</b>でした。</span><span class="nw">次の回にエントリーできます。</span>';
   if (st === 'racing' || st === 'done') {
     const results = (tourneyRow && tourneyRow.results) || {};
     const ranked = entries.map(e => ({ name: e.name, id: e.id, t: results[e.id] })).sort((a, b) => (a.t == null ? 1e18 : a.t) - (b.t == null ? 1e18 : b.t));
     res.innerHTML = '<p><b>' + (st === 'racing' ? '🏁 レース開催中！（15分間）' : '🏆 結果') + '</b></p>' +
-      ranked.map((r, i) => '<p class="rank">' + (i + 1) + '位　' + escapeHtml(r.name) + (r.t != null ? '　' + fmt(r.t) + '秒' : '　―') + '</p>').join('');
+      ranked.map((r, i) => '<p class="rank">' + (i + 1) + '位　' + escapeHtml(r.name) + (r.t != null ? '　<span class="nw">' + fmt(r.t) + '秒</span>' : '　―') + '</p>').join('');
     const myAttempt = tourneyRow && tourneyRow.attempts && tourneyRow.attempts[myId];
     if (mine && st === 'racing' && results[myId] == null && !myAttempt) {
       btn.disabled = false; btn.textContent = '🏁 レースに参加する';
@@ -4500,8 +4750,6 @@ function renderTourney() {
     if (mine && st === 'done') storeSet('es_tourney', JSON.stringify({ date: jstDateStr(), slot: tourneySlot.key, used: true }));
   } else res.innerHTML = '';
   info.innerHTML = html;
-  const tile = $('tourneyTileSub');
-  if (tile) tile.textContent = '次回 ' + slotLabel(tourneySlot.start);
 }
 async function enterTourney() {
   storeSet('es_name', myName());
